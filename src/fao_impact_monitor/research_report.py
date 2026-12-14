@@ -198,14 +198,53 @@ def load_representative_country_spec(
     use_case: Path | str,
 ) -> RepresentativeCountrySpec | None:
     """Return the use-case country ranking, or None when it is not set."""
+    payload = _use_case_payload(use_case)
+    if payload is None or "representative_countries" not in payload:
+        return None
+    return RepresentativeCountrySpec.model_validate(payload["representative_countries"])
+
+
+class ResearchApproach(BaseModel):
+    """Global-first questions, then a comparison of the representative countries."""
+
+    global_questions: list[str] = Field(min_length=1)
+    country_comparison: str
+    emerging_methods: str
+
+    @field_validator("global_questions")
+    @classmethod
+    def question_text(cls, value: list[str]) -> list[str]:
+        cleaned = [item.strip() for item in value if item.strip()]
+        if not cleaned:
+            raise ValueError("research_approach.global_questions is required")
+        return cleaned
+
+    @field_validator("country_comparison", "emerging_methods")
+    @classmethod
+    def required_text(cls, value: str) -> str:
+        text = value.strip()
+        if not text:
+            raise ValueError("research_approach text is required")
+        return text
+
+
+def load_research_approach(use_case: Path | str) -> ResearchApproach | None:
+    """Return the use-case research approach, or None when it is not set."""
+    payload = _use_case_payload(use_case)
+    if payload is None or "research_approach" not in payload:
+        return None
+    return ResearchApproach.model_validate(payload["research_approach"])
+
+
+def _use_case_payload(use_case: Path | str) -> dict[str, Any] | None:
     use_case_path = resolve_use_case_path(use_case)
     try:
         payload = json.loads(use_case_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError, UnicodeError):
         return None
-    if not isinstance(payload, dict) or "representative_countries" not in payload:
+    if not isinstance(payload, dict):
         return None
-    return RepresentativeCountrySpec.model_validate(payload["representative_countries"])
+    return payload
 
 
 def representative_metric(
@@ -232,6 +271,28 @@ def representative_metric(
 
 
 REPRESENTATIVE_COUNTRIES_FILENAME = "representative-countries.md"
+GLOBAL_PICTURE_FILENAME = "global-picture.md"
+
+
+def format_global_picture_section(answer: str) -> str:
+    """Opening section: worldwide methods, challenges, and method assessment."""
+    text = answer.strip()
+    if not text:
+        raise ValueError("global picture section needs an answer")
+    return f"## Global picture\n\n{text}\n"
+
+
+def report_preface(input_dir: Path) -> str:
+    """Global picture first, then the representative-country ranking."""
+    parts: list[str] = []
+    for name in (GLOBAL_PICTURE_FILENAME, REPRESENTATIVE_COUNTRIES_FILENAME):
+        path = input_dir / name
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8").strip()
+        if text:
+            parts.append(text)
+    return "\n\n".join(parts)
 
 
 def format_representative_countries_section(
@@ -1021,8 +1082,7 @@ def build_research_pdf(
 ) -> Path:
     """Combine metric markdown under ``input_dir`` and write a PDF."""
     files = list_metric_report_files(input_dir, human=human)
-    preface_path = input_dir / REPRESENTATIVE_COUNTRIES_FILENAME
-    preface = preface_path.read_text(encoding="utf-8") if preface_path.is_file() else ""
+    preface = report_preface(input_dir)
     combined = combine_metric_reports(
         files,
         title=output_path.stem,

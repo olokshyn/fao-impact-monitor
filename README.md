@@ -68,11 +68,17 @@ Global mode. Structured series are the unweighted mean of reporting
 countries. A use case can set `representative_countries` to a FAOSTAT
 metric and an `n`. The global run ranks that series in its latest year
 and keeps the top `n` countries. The report names those countries and
-the FAOSTAT ranking that selected them. Text metrics then retrieve
-evidence for each of those countries, including official government sites,
-and the written answer summarizes that set. Banana uses Banana production
-volume with `n` 20. Use cases without the field keep an unfiltered documentary
-search and skip government-domain search.
+the FAOSTAT ranking that selected them. When the use case also sets
+`research_approach`, the run first writes a global picture of valorization
+methods, challenges, how those challenges are addressed, and the
+efficiency, advantages, and disadvantages of the methods. Text metrics
+then retrieve evidence for each representative country, including official
+government sites, and compare them: the common pattern, the exceptions,
+and the reason for the difference. Metrics tagged `innovation` also search
+peer-reviewed literature, without a country filter, for methods not yet in
+practice. Banana uses Banana production volume with `n` 20 and sets
+`research_approach`. Use cases without `representative_countries` keep an
+unfiltered documentary search and skip government-domain search.
 
 ```bash
 uv run pipeline research \

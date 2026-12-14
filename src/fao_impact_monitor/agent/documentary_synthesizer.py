@@ -50,6 +50,31 @@ Every number you report must appear in an extract. Cite the extract immediately 
 Write two to five paragraphs of plain prose. No title, no bullet list, and no remark about being a model.
 If the extracts do not answer the metric, say what is missing in one paragraph and do not fill the gap."""
 
+_GLOBAL_THEN_COUNTRIES_SYSTEM = """You write one section of an FAO evidence report.
+
+Answer only from the numbered evidence extracts and the supplied global picture. The example shows the depth of a good answer. It does not set the shape. Do not copy numbers, years, or country names from the example unless an extract states them.
+Open with how the global picture bears on this metric. If no global picture is supplied, start with the comparison. Do not add facts that are not in the global picture or the extracts. Do not reuse the global picture's citation numbers. Cite only the numbered extracts in this request, as [1] or [2].
+Then compare the representative producing countries. State the common pattern, the exceptions, and the reason for the difference. A count such as "4 of 20 use method A" is allowed only when the extracts name those countries. Countries with no extract stay unknown. Do not assign them the other method. Do not invent an average.
+Name the country for every national figure. Do not write the section as the story of a single country.
+A separate note lists countries with no extract. Do not repeat that list.
+Every number you report must appear in an extract or in the global picture.
+Write three to seven paragraphs of plain prose. No title, no bullet list, and no remark about being a model.
+If the extracts do not answer the metric, say what is missing in one paragraph and do not fill the gap."""
+
+_EMERGING_RULE = (
+    "Some extracts are peer-reviewed methods that may not yet be implemented. "
+    "When an extract does not show that a method is already in use, say the "
+    "method is not established practice."
+)
+
+_GLOBAL_PICTURE_SYSTEM = """You write the opening section of an FAO evidence report.
+
+Answer only from the numbered evidence extracts. Do not copy numbers, years, or country names from the questions unless an extract states them.
+Cover the questions in order. Keep each claim at the geographic resolution the extract supports. A finding about one country is not a global finding.
+Every number you report must appear in an extract. Cite the extract immediately after the claim as [1] or [2].
+Write plain prose in enough paragraphs to cover the questions. No title, no bullet list, and no remark about being a model.
+If the extracts do not cover part of a question, say what is missing and do not fill the gap."""
+
 
 def _excerpt(metadata: dict[str, Any], *, limit: int) -> str:
     content = metadata.get("content")
@@ -151,6 +176,10 @@ def _message_text(content: object) -> str:
     return str(content).strip()
 
 
+def _is_corpus_result(result: DataResult) -> bool:
+    return result.metadata.get("corpus_search") is True
+
+
 def _representative_preamble(
     *,
     focus_metric: str,
@@ -174,11 +203,16 @@ async def synthesize_documentary_answer(
     focus_countries: Sequence[tuple[str, str]] | None = None,
     focus_year: int | None = None,
     focus_metric: str = "",
+    global_picture: str | None = None,
+    comparison_instruction: str | None = None,
+    emerging_methods: bool = False,
 ) -> str:
     """Return a cited prose answer, or a short gap note when nothing was retrieved.
 
     ``focus_countries`` is the ranked ``(iso3, name)`` set a global report must
     cover. Each entry needs its own extract, and the answer summarizes that set.
+    ``comparison_instruction`` asks for the common pattern, the exceptions, and
+    the reason for the difference, framed by ``global_picture``.
     """
     label = scope_label(country_iso3)
     focused = bool(focus_countries)
@@ -204,15 +238,36 @@ async def synthesize_documentary_answer(
             "The configured sources returned no usable extracts."
         )
     missing_countries: list[str] = []
+    instruction = (comparison_instruction or "").strip()
+    comparison = bool(instruction)
     if focused and focus_countries is not None:
-        selected, missing_countries = _select_focus_results(results, focus_countries)
+        corpus_results = [result for result in results if _is_corpus_result(result)]
+        country_results = [
+            result for result in results if not _is_corpus_result(result)
+        ]
+        selected, missing_countries = _select_focus_results(
+            country_results, focus_countries
+        )
+        selected = corpus_results + selected
+        if corpus_results and not country_results:
+            missing_countries = []
         excerpt_limit = _FOCUS_EXCERPT_CHARS
         listed = ", ".join(f"{name} ({iso3})" for iso3, name in focus_countries)
-        scope_line = (
-            "Scope: representative producing countries. "
-            f"Summarize these countries: {listed}."
-        )
-        system = _FOCUS_SYSTEM
+        if comparison:
+            scope_line = (
+                "Scope: representative producing countries. "
+                f"Compare these countries: {listed}. "
+                f"{instruction}"
+            )
+            system = _GLOBAL_THEN_COUNTRIES_SYSTEM
+            if emerging_methods:
+                system = f"{system}\n{_EMERGING_RULE}"
+        else:
+            scope_line = (
+                "Scope: representative producing countries. "
+                f"Summarize these countries: {listed}."
+            )
+            system = _FOCUS_SYSTEM
     else:
         selected = _select_results(results, global_scope=global_scope)
         excerpt_limit = _GLOBAL_EXCERPT_CHARS if global_scope else _MAX_EXCERPT_CHARS
@@ -225,13 +280,25 @@ async def synthesize_documentary_answer(
         else:
             scope_line = f"Country: {label} ({country_iso3.upper()})"
         system = _GLOBAL_SYSTEM if global_scope else _SYSTEM
+    example_label = (
+        "Example of depth only, not the shape and not facts:"
+        if comparison
+        else "Example of answer shape, not facts:"
+    )
+    picture = (global_picture or "").strip()
+    picture_block = (
+        f"Global picture (background already written for this report):\n{picture}\n\n"
+        if picture
+        else ""
+    )
     user = (
+        f"{picture_block}"
         f"Topic and evidence rule:\n{guidance or '(none)'}\n\n"
         f"{scope_line}\n"
         f"Metric: {metric.name}\n"
         f"What to measure: {metric.description}\n"
         f"Unit: {metric.unit or '(none)'}\n"
-        f"Example of answer shape, not facts:\n{metric.example}\n\n"
+        f"{example_label}\n{metric.example}\n\n"
         f"Evidence extracts:\n{_evidence_block(selected, excerpt_limit=excerpt_limit)}"
     )
     model = build_chat_model(llm_model=get_config().researcher.verifier_llm_model)
@@ -258,4 +325,41 @@ async def synthesize_documentary_answer(
         if missing_countries:
             note = f"\n\nNo extract was retrieved for: {', '.join(missing_countries)}."
         return f"{preamble}\n\n{text}{note}"
+    return text
+
+
+async def synthesize_global_picture(
+    *,
+    questions: Sequence[str],
+    results: list[DataResult],
+) -> str:
+    """Write the worldwide methods, challenges, and method-assessment section."""
+    cleaned = [question.strip() for question in questions if question.strip()]
+    if not cleaned:
+        raise ValueError("global picture needs at least one question")
+    if not results:
+        return (
+            "No evidence was retrieved for global banana valorization methods, "
+            "challenges, or the efficiency of those methods."
+        )
+    numbered = "\n".join(
+        f"{index}. {question}" for index, question in enumerate(cleaned, start=1)
+    )
+    user = (
+        f"Questions:\n{numbered}\n\n"
+        "Evidence extracts:\n"
+        f"{_evidence_block(results, excerpt_limit=_GLOBAL_EXCERPT_CHARS)}"
+    )
+    model = build_chat_model(llm_model=get_config().researcher.verifier_llm_model)
+    response = await model.ainvoke(
+        [SystemMessage(content=_GLOBAL_PICTURE_SYSTEM), HumanMessage(content=user)]
+    )
+    text = _message_text(response.content)
+    if not text:
+        raise ValueError("Empty global picture synthesis")
+    logger.info(
+        "Global picture synthesis chars=%s sources=%s",
+        len(text),
+        len(results),
+    )
     return text

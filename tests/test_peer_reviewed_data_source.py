@@ -13,6 +13,7 @@ import pytest
 from fao_impact_monitor.data_source.data_source import _DATA_SOURCE_CLS_REGISTRY
 from fao_impact_monitor.data_source.data_source_config import DataSourceConfig
 from fao_impact_monitor.data_source.peer_reviewed import (
+    CORPUS_TOP_K,
     PeerReviewed,
     ssl_context_for_mode,
 )
@@ -91,6 +92,7 @@ def _run(
     top_k: int | None = None,
     focus_iso3: list[str] | None = None,
     responses: list[list[dict[str, Any]]] | None = None,
+    corpus_question: str | None = None,
 ) -> tuple[list[Any], _Conn, str]:
     conn: _Conn = _ScriptedConn(responses) if responses is not None else _Conn(rows)
     queries: list[str] = []
@@ -127,6 +129,7 @@ def _run(
             year_start=2001,
             year_end=2020,
             focus_iso3=focus_iso3,
+            corpus_question=corpus_question,
         )
     )
     assert queries, "embed_query was not called"
@@ -252,6 +255,52 @@ def test_focus_countries_search_each_named_dataset(
     assert second_args[2] == ["ECU"]
     assert second_args[3] == ""
     assert "representative producing countries" in query
+
+
+def test_corpus_question_is_nearest_neighbor_across_the_corpus(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    results, conn, query = _run(
+        monkeypatch,
+        rows=[
+            {
+                "dataset_name": "UGA",
+                "source_key": "lab",
+                "chunk_text": "A laboratory fermentation route.",
+                "metadata": {"title": "Lab route"},
+            }
+        ],
+        country_iso3="GLOBAL",
+        focus_iso3=["IND", "ECU"],
+        corpus_question="methods not yet implemented in practice",
+    )
+
+    assert len(conn.calls) == 1
+    sql, args = conn.calls[0]
+    assert "DISTINCT ON (chunk_text)" in sql
+    assert "DISTINCT ON (dataset_name)" not in sql
+    assert "dataset_name = ANY" not in sql
+    assert "ORDER BY distance" in sql
+    assert args == ("[1.0,2.0]", CORPUS_TOP_K, "literature", "%banana%")
+    assert "not yet implemented" in query
+    assert "worldwide" in query
+    assert results[0].metadata["corpus_search"] is True
+    assert results[0].title == "Lab route"
+
+
+def test_corpus_question_respects_a_smaller_top_k(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _, conn, _ = _run(
+        monkeypatch,
+        rows=[],
+        country_iso3="GLOBAL",
+        corpus_question="methods not yet implemented in practice",
+        top_k=3,
+    )
+
+    _, args = conn.calls[0]
+    assert args[1] == 3
 
 
 def test_top_k_from_config_is_the_limit_argument(

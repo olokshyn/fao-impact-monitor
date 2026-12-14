@@ -6,11 +6,23 @@ from fao_impact_monitor.metric import Metric
 from fao_impact_monitor.research_report import (
     format_documentary_result,
     load_representative_country_spec,
+    load_research_approach,
     metric_path,
     representative_metric,
 )
 
 _USE_CASE = Path("use-cases/bioeconomy-banana.json")
+
+
+def test_banana_research_approach_starts_global_then_compares_countries() -> None:
+    approach = load_research_approach(_USE_CASE)
+    assert approach is not None
+    assert len(approach.global_questions) == 2
+    assert "challenges" in approach.global_questions[0].casefold()
+    assert "efficiency" in approach.global_questions[1].casefold()
+    assert "exceptions" in approach.country_comparison.casefold()
+    assert "not yet implemented" in approach.emerging_methods.casefold()
+    assert load_research_approach(Path("use-cases/el-nino.json")) is None
 
 
 def test_banana_global_report_ranks_production_volume() -> None:

@@ -502,6 +502,42 @@ def test_combine_metric_reports_puts_representative_countries_first(
     assert pdf_path.is_file()
 
 
+def test_build_research_pdf_puts_global_picture_before_countries(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "0001.md").write_text(
+        "## Metric info\nSeq Number: 1\nName: First\n\n## Answer\n\nA finding.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "global-picture.md").write_text(
+        "## Global picture\n\nMethods worldwide.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "representative-countries.md").write_text(
+        "## Representative countries\n\nIndia.\n",
+        encoding="utf-8",
+    )
+    captured: dict[str, str] = {}
+
+    def fake_pdf(markdown_text: str, output_path: Path, **kwargs: object) -> Path:
+        del kwargs
+        captured["text"] = markdown_text
+        output_path.write_bytes(b"%PDF-1.4")
+        return output_path
+
+    monkeypatch.setattr(
+        "fao_impact_monitor.research_report.markdown_to_pdf",
+        fake_pdf,
+    )
+    build_research_pdf(input_dir=tmp_path, output_path=tmp_path / "report.pdf")
+    text = captured["text"]
+    assert text.index("## Global picture") < text.index("## Representative countries")
+    assert text.index("## Representative countries") < text.index("Seq Number: 1")
+    assert "Methods worldwide." in text
+    assert "A finding." in text
+
+
 def test_combine_metric_reports_orders_by_section_number(
     tmp_path: Path,
 ) -> None:

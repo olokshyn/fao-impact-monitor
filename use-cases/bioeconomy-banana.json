@@ -9,6 +9,14 @@
         "metric": "Banana production volume",
         "n": 20
     },
+    "research_approach": {
+        "global_questions": [
+            "Banana valorization strategies and methods used in practice worldwide, the challenges of banana valorization, and how those challenges are addressed.",
+            "Efficiency, advantages, and disadvantages of the banana valorization methods found globally."
+        ],
+        "country_comparison": "For each research metric, state the common pattern across the representative countries, the exceptions, and the reason for the difference. A count such as \"4 of 20 use method A\" is allowed only when the extracts name those countries. Countries with no extract stay unknown, not assigned the other method.",
+        "emerging_methods": "Peer-reviewed banana valorization methods that are not yet implemented in practice and so will not show up in global or country practice studies."
+    },
     "metrics": [
         {
             "name": "Banana production volume",

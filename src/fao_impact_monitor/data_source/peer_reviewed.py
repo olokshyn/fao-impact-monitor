@@ -71,6 +71,24 @@ SELECT dataset_name, source_key, chunk_text, metadata FROM (
 ORDER BY distance
 """.strip()
 
+# Nearest chunks across the whole corpus. One chunk per country would hide a
+# worldwide review or a laboratory paper that is not filed under a producer.
+_CORPUS_SQL = """
+SELECT dataset_name, source_key, chunk_text, metadata FROM (
+  SELECT DISTINCT ON (chunk_text)
+         dataset_name, source_key, chunk_text, metadata,
+         embedding <=> $1::vector AS distance
+  FROM ess_evidence_chunks
+  WHERE src_type = $3
+    AND ($4 = '' OR chunk_text ILIKE $4)
+  ORDER BY chunk_text, embedding <=> $1::vector ASC
+) deduped
+ORDER BY distance
+LIMIT $2
+""".strip()
+
+CORPUS_TOP_K = 8
+
 _MATCH_STOP = frozenset(
     {
         "about",
@@ -350,6 +368,37 @@ async def search_evidence_chunks(
     return [_row_to_data_result(row, source=source) for row in rows]
 
 
+async def search_corpus_chunks(
+    *,
+    query: str,
+    src_type: str,
+    top_k: int,
+    source: str,
+) -> list[DataResult]:
+    """Nearest chunks across the corpus, not one chunk per country.
+
+    Results are marked ``corpus_search`` so a later country cap can keep them.
+    """
+    settings = load_pgvector_config()
+    embedding = await embed_query(query, settings)
+    vector = _vector_literal(embedding)
+    subject = global_subject_term(query)
+    pattern = f"%{subject}%" if subject else ""
+    pool = await get_pool(settings)
+    async with pool.acquire() as connection:
+        rows = await connection.fetch(
+            _CORPUS_SQL,
+            vector,
+            top_k,
+            src_type,
+            pattern,
+        )
+    results = [_row_to_data_result(row, source=source) for row in rows]
+    for result in results:
+        result.metadata["corpus_search"] = True
+    return results
+
+
 class PeerReviewed(DataSource):
     source: str = "PeerReviewed"
 
@@ -362,11 +411,33 @@ class PeerReviewed(DataSource):
         year_start: int | None = None,
         year_end: int | None = None,
         focus_iso3: Sequence[str] | None = None,
+        corpus_question: str | None = None,
     ) -> list[DataResult]:
         del year_start, year_end
         config = PeerReviewedDataSourceConfig.model_validate(
             data_source_config.model_dump()
         )
+        question = corpus_question.strip() if corpus_question else ""
+        if question:
+            query = build_literature_query(
+                name=metric.name,
+                description=f"{metric.description} {question}".strip(),
+                scope=config.scope,
+                country_name="worldwide",
+            )
+            top_k = min(config.top_k, CORPUS_TOP_K)
+            results = await search_corpus_chunks(
+                query=query,
+                src_type=_LITERATURE_SRC_TYPE,
+                top_k=top_k,
+                source=self.source,
+            )
+            logger.info(
+                "PeerReviewed corpus: top_k=%s returned %s chunk(s)",
+                top_k,
+                len(results),
+            )
+            return results
         names = [code.upper() for code in focus_iso3] if focus_iso3 else None
         dataset_name = (
             None

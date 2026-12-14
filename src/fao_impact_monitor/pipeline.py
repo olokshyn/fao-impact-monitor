@@ -14,6 +14,7 @@ import typer
 
 from fao_impact_monitor.agent.documentary_synthesizer import (
     synthesize_documentary_answer,
+    synthesize_global_picture,
 )
 from fao_impact_monitor.agent.impact_analyzer_agent import analyze_impact
 from fao_impact_monitor.agent.researcher_agent import (
@@ -37,7 +38,11 @@ from fao_impact_monitor.data_source.faostat import (
     FAOSTATDataSourceConfig,
     RankedCountry,
 )
-from fao_impact_monitor.data_source.peer_reviewed import PeerReviewed
+from fao_impact_monitor.data_source.peer_reviewed import (
+    CORPUS_TOP_K,
+    PeerReviewed,
+    search_corpus_chunks,
+)
 from fao_impact_monitor.data_source.tellus import TellusDataSource
 from fao_impact_monitor.impact_report import (
     append_undrr_source_tables,
@@ -60,6 +65,7 @@ from fao_impact_monitor.pdf_pipeline.retrieval import (
 )
 from fao_impact_monitor.research_report import (
     DOCUMENTARY_DATA_SOURCES,
+    GLOBAL_PICTURE_FILENAME,
     REPRESENTATIVE_COUNTRIES_FILENAME,
     build_report,
     build_research_pdf,
@@ -68,12 +74,14 @@ from fao_impact_monitor.research_report import (
     ensure_research_output_dir,
     filter_missing_metric_indices,
     format_documentary_result,
+    format_global_picture_section,
     format_metric_section,
     format_queries_section,
     format_representative_countries_section,
     format_researcher_result,
     format_structured_result,
     load_representative_country_spec,
+    load_research_approach,
     merge_countries_iso3,
     metric_human_report_path,
     metric_path,
@@ -422,6 +430,85 @@ async def _government_for_focus(
     return results
 
 
+_GLOBAL_PICTURE_SOURCES = (("tellus", "FAO"), ("literature", "PeerReviewed"))
+_GLOBAL_PICTURE_EXTRACTS = 16
+
+
+def _is_innovation_metric(metric: Metric) -> bool:
+    return any(tag.casefold() == "innovation" for tag in metric.tags)
+
+
+def _dedupe_results(results: Sequence[Any]) -> list[Any]:
+    chosen: list[Any] = []
+    seen: set[tuple[str, str]] = set()
+    for result in results:
+        chunk = (
+            result.metadata.get("chunk_text") or result.metadata.get("content") or ""
+        )
+        key = (str(result.source), str(chunk))
+        if key in seen:
+            continue
+        seen.add(key)
+        chosen.append(result)
+    return chosen
+
+
+async def _collect_global_picture_evidence(questions: Sequence[str]) -> list[Any]:
+    """FAO and peer-reviewed nearest neighbors for each global question."""
+    grouped: list[list[Any]] = []
+    for question in questions:
+        group: list[Any] = []
+        for src_type, source_name in _GLOBAL_PICTURE_SOURCES:
+            try:
+                fetched = await search_corpus_chunks(
+                    query=question,
+                    src_type=src_type,
+                    top_k=CORPUS_TOP_K,
+                    source=source_name,
+                )
+            except Exception:
+                logger.exception("Global picture search failed for %s", source_name)
+                continue
+            group.extend(fetched)
+        grouped.append(_dedupe_results(group)[:CORPUS_TOP_K])
+    merged: list[Any] = []
+    for group in grouped:
+        merged.extend(group)
+    return _dedupe_results(merged)[:_GLOBAL_PICTURE_EXTRACTS]
+
+
+async def _write_global_picture(
+    *,
+    questions: Sequence[str],
+    output_dir: Path,
+) -> str:
+    """Search worldwide evidence once and write ``global-picture.md``."""
+    evidence = await _collect_global_picture_evidence(questions)
+    try:
+        answer = await synthesize_global_picture(questions=questions, results=evidence)
+    except Exception:
+        logger.exception("Global picture synthesis failed")
+        answer = ""
+    if not answer.strip():
+        answer = "No global picture could be written from the retrieved extracts."
+    path = output_dir / GLOBAL_PICTURE_FILENAME
+    path.write_text(format_global_picture_section(answer), encoding="utf-8")
+    typer.echo(f"Wrote global picture: {path}")
+    return answer.strip()
+
+
+def _research_guidance(guidance: str, global_picture: str) -> str:
+    """Researcher prompt: the shared rule, then the global picture as framing."""
+    picture = global_picture.strip()
+    if not picture:
+        return guidance
+    return (
+        f"{guidance}\n\nGlobal picture already established:\n{picture}\n"
+        "Use the global picture only as framing. Facts in the answer must "
+        "come from the validated claims."
+    )
+
+
 async def _run_one_metric(
     *,
     position: int,
@@ -437,6 +524,9 @@ async def _run_one_metric(
     guidance: str = "",
     focus_countries: Sequence[RankedCountry] | None = None,
     focus_metric: str = "",
+    global_picture: str = "",
+    comparison_instruction: str = "",
+    emerging_methods: str = "",
 ) -> Path:
     """Run one metric and write ``output_dir/{index:04d}.md``."""
     async with semaphore:
@@ -498,10 +588,18 @@ async def _run_one_metric(
             documentary_results: list[Any] = []
             ranked = list(focus_countries or [])
             focus_iso3 = [country.iso3 for country in ranked]
+            innovation = _is_innovation_metric(metric) and bool(emerging_methods)
             for config in implemented:
                 source = get_data_source(config.source)
                 try:
-                    if focus_iso3 and config.source == "GovernmentReport":
+                    if innovation and isinstance(source, PeerReviewed):
+                        fetched = await source.get_data(
+                            metric,
+                            config,
+                            country_iso3,
+                            corpus_question=emerging_methods,
+                        )
+                    elif focus_iso3 and config.source == "GovernmentReport":
                         fetched = await _government_for_focus(
                             source,
                             metric,
@@ -542,6 +640,9 @@ async def _run_one_metric(
                     ),
                     focus_year=ranked[0].year if ranked else None,
                     focus_metric=focus_metric,
+                    global_picture=global_picture or None,
+                    comparison_instruction=comparison_instruction or None,
+                    emerging_methods=innovation,
                 )
             except Exception:
                 logger.exception(
@@ -562,7 +663,7 @@ async def _run_one_metric(
                     country_iso3=country_iso3,
                     vector_store=vector_store,
                     web_research_enabled=web_research_enabled,
-                    guidance=guidance,
+                    guidance=_research_guidance(guidance, global_picture),
                 )
             except Exception:
                 logger.exception("Research failed for %s", metric.name)
@@ -723,6 +824,18 @@ async def _run_research(
                 encoding="utf-8",
             )
             typer.echo(f"Wrote representative countries: {selection_path}")
+    approach = (
+        load_research_approach(use_case_path) if is_global_scope(country_iso3) else None
+    )
+    global_picture = ""
+    needs_research_text = any(
+        metric_path(metric) in {"documentary", "researcher"} for _, metric in selected
+    )
+    if approach is not None and needs_research_text:
+        global_picture = await _write_global_picture(
+            questions=approach.global_questions,
+            output_dir=output_dir,
+        )
     note = None
     if ranked:
         note = representative_country_guidance(
@@ -735,6 +848,8 @@ async def _run_research(
         global_scope=is_global_scope(country_iso3),
         representative_note=note,
     )
+    if approach is not None:
+        guidance = f"{guidance} {approach.country_comparison}"
     semaphore = asyncio.Semaphore(max_parallel)
     try:
         total = len(selected)
@@ -753,6 +868,13 @@ async def _run_research(
                 guidance=guidance,
                 focus_countries=ranked,
                 focus_metric=focus_metric_name,
+                global_picture=global_picture,
+                comparison_instruction=(
+                    approach.country_comparison if approach is not None else ""
+                ),
+                emerging_methods=(
+                    approach.emerging_methods if approach is not None else ""
+                ),
             )
             for position, (index, metric) in enumerate(selected, start=1)
         ]
@@ -850,6 +972,13 @@ def _echo_research_dry_run(
             except ValueError as exc:
                 raise typer.BadParameter(str(exc)) from exc
             typer.echo(f"  representative countries: {spec.metric}, n={spec.n}")
+        approach = load_research_approach(use_case)
+        if approach is not None:
+            typer.echo(
+                "  research approach: "
+                f"{len(approach.global_questions)} global question(s), "
+                "then country comparison"
+            )
     for iso3 in countries_iso3:
         output_dir = output_root / use_case.stem / iso3
         typer.echo(f"  output: {output_dir}")
