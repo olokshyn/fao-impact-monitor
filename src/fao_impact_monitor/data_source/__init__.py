@@ -10,17 +10,21 @@ if TYPE_CHECKING:
         DesInventarDataSourceConfig,
     )
     from .emdat import EMDAT, EmDatDataResult, EmDatDataSourceConfig
+    from .fao import FAO, FAODataSourceConfig
     from .fao_repository import (
         FaoRepository,
         FaoRepositoryDataResult,
         FaoRepositoryDataSourceConfig,
     )
     from .faostat import FAOSTAT, FAOSTATDataResult, FAOSTATDataSourceConfig
+    from .government_report import GovernmentReport, GovernmentReportDataSourceConfig
+    from .peer_reviewed import PeerReviewed, PeerReviewedDataSourceConfig
     from .tellus import TellusDataSource
     from .world_bank import WorldBank, WorldBankDataResult, WorldBankDataSourceConfig
 
 __all__ = [
     "EMDAT",
+    "FAO",
     "FAOSTAT",
     "DataResult",
     "DataSource",
@@ -30,11 +34,16 @@ __all__ = [
     "DesInventarDataSourceConfig",
     "EmDatDataResult",
     "EmDatDataSourceConfig",
+    "FAODataSourceConfig",
     "FAOSTATDataResult",
     "FAOSTATDataSourceConfig",
     "FaoRepository",
     "FaoRepositoryDataResult",
     "FaoRepositoryDataSourceConfig",
+    "GovernmentReport",
+    "GovernmentReportDataSourceConfig",
+    "PeerReviewed",
+    "PeerReviewedDataSourceConfig",
     "TellusDataSource",
     "WorldBank",
     "WorldBankDataResult",
@@ -55,9 +64,21 @@ _LAZY_ATTRS: dict[str, tuple[str, str]] = {
         ".fao_repository",
         "FaoRepositoryDataSourceConfig",
     ),
+    "FAO": (".fao", "FAO"),
+    "FAODataSourceConfig": (".fao", "FAODataSourceConfig"),
     "FAOSTAT": (".faostat", "FAOSTAT"),
     "FAOSTATDataResult": (".faostat", "FAOSTATDataResult"),
     "FAOSTATDataSourceConfig": (".faostat", "FAOSTATDataSourceConfig"),
+    "GovernmentReport": (".government_report", "GovernmentReport"),
+    "GovernmentReportDataSourceConfig": (
+        ".government_report",
+        "GovernmentReportDataSourceConfig",
+    ),
+    "PeerReviewed": (".peer_reviewed", "PeerReviewed"),
+    "PeerReviewedDataSourceConfig": (
+        ".peer_reviewed",
+        "PeerReviewedDataSourceConfig",
+    ),
     "TellusDataSource": (".tellus", "TellusDataSource"),
     "WorldBank": (".world_bank", "WorldBank"),
     "WorldBankDataResult": (".world_bank", "WorldBankDataResult"),

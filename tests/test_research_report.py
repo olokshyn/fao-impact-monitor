@@ -464,6 +464,44 @@ def test_combine_metric_reports_adds_title_and_keeps_metric_files_intact(
     assert "1. [B](https://b.example)" in combined
 
 
+def test_combine_metric_reports_puts_representative_countries_first(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "0001.md").write_text(
+        "## Metric info\nSeq Number: 1\nName: First\n\n"
+        "## Answer\n\nA finding.\n\n"
+        "## References\n\nNone.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "representative-countries.md").write_text(
+        "## Representative countries\n\n"
+        "They were selected because they recorded the highest "
+        "Banana production volume in 2024.\n\n"
+        "| Rank | Country | Code | Value |\n"
+        "| --- | --- | --- | ---: |\n"
+        "| 1 | India | IND | 37,614,362 |\n",
+        encoding="utf-8",
+    )
+    preface = (tmp_path / "representative-countries.md").read_text(encoding="utf-8")
+    files = list_metric_report_files(tmp_path, human=True)
+    rendered = combine_metric_reports(
+        files,
+        title="GLOBAL metrics",
+        human=True,
+        preface=preface,
+    )
+    assert rendered.index("## Representative countries") < rendered.index("# 1. First")
+    assert "highest Banana production volume in 2024" in rendered
+    assert "India" in rendered
+    assert "A finding." in rendered
+    pdf_path = build_research_pdf(
+        input_dir=tmp_path,
+        output_path=tmp_path / "report.pdf",
+        human=True,
+    )
+    assert pdf_path.is_file()
+
+
 def test_combine_metric_reports_orders_by_section_number(
     tmp_path: Path,
 ) -> None:
@@ -553,6 +591,32 @@ def test_combine_metric_reports_human_rewrites_worldbank_layout(
     assert "Unit: %" not in combined
     assert "Seq Number: 2" in combined
     assert "## Queries" in combined
+
+
+def test_combine_metric_reports_human_keeps_documentary_answer(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "0003.md").write_text(
+        "## Metric info\n\n"
+        "Seq Number: 3\n\n"
+        "Name: Importance for livelihoods\n\n"
+        "Description: How bananas matter.\n\n"
+        "Example: Exports are concentrated.\n\n"
+        "Unit: (none)\n\n"
+        "## Answer\n\n"
+        "Bananas were 38% of agrifood exports [1].\n\n"
+        "## Direct evidence\n\n"
+        "A long extract that should stay out of the human report.\n\n"
+        "## References\n\n"
+        "1. [Regional overview](https://example.org/overview)\n",
+        encoding="utf-8",
+    )
+    combined = combine_metric_reports([tmp_path / "0003.md"], human=True)
+    assert "# 3. Importance for livelihoods" in combined
+    assert "## Answer" in combined
+    assert "38% of agrifood exports" in combined
+    assert "long extract" not in combined
+    assert "1. [Regional overview](https://example.org/overview)" in combined
 
 
 def test_build_research_pdf_writes_pdf(tmp_path: Path) -> None:

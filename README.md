@@ -43,14 +43,42 @@ uv run fao-impact-monitor
 Always use `uv run` for Python commands and scripts so they execute in the project environment.
 Do not use system `python` or `pip`.
 
-Run research for one or more countries (FAOSTAT / World Bank / EM-DAT /
-DesInventar + FAO Knowledge Repository evidence by default; Tellus is off
-until you pass `--tellus`):
+Research has two modes. `--countries` writes one report per ISO3 code.
+`--global` writes a single all-countries report and cannot be combined with
+`--countries` or `--countries-file`. FAOSTAT / World Bank / EM-DAT /
+DesInventar and FAO Knowledge Repository evidence are on by default; Tellus
+stays off until you pass `--tellus`.
+
+Country mode:
 
 ```bash
 uv run pipeline research \
   --countries ETH,KEN,MWI \
   --use-case use-cases/el-nino.json
+```
+
+```bash
+uv run pipeline research \
+  --countries CRI \
+  --use-case use-cases/bioeconomy-banana.json \
+  --no-fao-repo
+```
+
+Global mode. Structured series are the unweighted mean of reporting
+countries. A use case can set `representative_countries` to a FAOSTAT
+metric and an `n`. The global run ranks that series in its latest year
+and keeps the top `n` countries. The report names those countries and
+the FAOSTAT ranking that selected them. Text metrics then retrieve
+evidence for each of those countries, including official government sites,
+and the written answer summarizes that set. Banana uses Banana production
+volume with `n` 20. Use cases without the field keep an unfiltered documentary
+search and skip government-domain search.
+
+```bash
+uv run pipeline research \
+  --global \
+  --use-case use-cases/bioeconomy-banana.json \
+  --no-fao-repo
 ```
 
 Filter metrics by tag (replaces the old `--source` filter). Tags are defined
@@ -83,13 +111,28 @@ uv run pipeline research \
 ```
 
 Compile reports from existing per-metric markdown. With no report-type flags,
-`--impact` and `--human` are generated. If any flag is set, only those types
-run:
+a country run generates `--impact` and `--human`. A global run generates
+`--human` only. If any flag is set, only those types run. Impact and UNDRR
+reports stay country-only.
 
 ```bash
 uv run pipeline report \
   --countries ETH,KEN,MWI \
   --use-case use-cases/el-nino.json
+```
+
+```bash
+uv run pipeline report \
+  --countries CRI \
+  --use-case use-cases/bioeconomy-banana.json \
+  --human
+```
+
+```bash
+uv run pipeline report \
+  --global \
+  --use-case use-cases/bioeconomy-banana.json \
+  --human
 ```
 
 ```bash
@@ -106,10 +149,12 @@ uv run pipeline report \
   --technical
 ```
 
-Outputs live under `reports/<USE_CASE>/<COUNTRY>/`, for example
-`ETH impact analysis El Nino.md` / `.pdf`, `ETH UNDRR El Nino.md` / `.pdf`,
-and combined metrics PDFs (`ETH metrics El Nino.pdf`, or
-`ETH metrics El Nino - human.pdf` for `--human`).
+Outputs live under `reports/<USE_CASE>/<COUNTRY>/`. A global run uses
+`GLOBAL` as the country folder, for example
+`reports/bioeconomy-banana/GLOBAL/GLOBAL metrics Bioeconomy banana - human.pdf`.
+Country examples: `ETH impact analysis El Nino.md` / `.pdf`,
+`ETH UNDRR El Nino.md` / `.pdf`, and combined metrics PDFs
+(`ETH metrics El Nino.pdf`, or `ETH metrics El Nino - human.pdf` for `--human`).
 
 Search vector stores (FAO repo by default; `--tellus` is additive):
 
@@ -237,6 +282,9 @@ Use-case metrics call registered **data sources**. Some sources hit an API direc
 | `WorldBank` | World Bank API | Indicator time series → `DataResult` (no data-lake pipeline) |
 | `FaoRepository` | `pdf_crawl` | Seed web page → DFS crawl → PDFs enrolled in `pdf_process` |
 | `Tellus` | `tellus_process` | Search Tellus → fetch matched pages → detect countries → embed |
+| `FAO` | `fao_ai_tools` Tellus search | FAO report excerpts for a metric → `DataResult` |
+| `PeerReviewed` | literature pgvector | Country literature chunks from `ess_evidence_chunks` → `DataResult` |
+| `GovernmentReport` | WebScout | Official government sites for that country → `DataResult` |
 
 ```mermaid
 flowchart TB

@@ -12,6 +12,9 @@ from typing import Annotated, Any
 
 import typer
 
+from fao_impact_monitor.agent.documentary_synthesizer import (
+    synthesize_documentary_answer,
+)
 from fao_impact_monitor.agent.impact_analyzer_agent import analyze_impact
 from fao_impact_monitor.agent.researcher_agent import (
     ResearchVectorStore,
@@ -28,6 +31,13 @@ from fao_impact_monitor.data_lake.mongo import (
 )
 from fao_impact_monitor.data_lake.vectorstore import ChunkHit, VectorStore
 from fao_impact_monitor.data_source import get_data_source
+from fao_impact_monitor.data_source.fao import FAO
+from fao_impact_monitor.data_source.faostat import (
+    FAOSTAT,
+    FAOSTATDataSourceConfig,
+    RankedCountry,
+)
+from fao_impact_monitor.data_source.peer_reviewed import PeerReviewed
 from fao_impact_monitor.data_source.tellus import TellusDataSource
 from fao_impact_monitor.impact_report import (
     append_undrr_source_tables,
@@ -49,29 +59,53 @@ from fao_impact_monitor.pdf_pipeline.retrieval import (
     ensure_pdf_pipeline_indexes,
 )
 from fao_impact_monitor.research_report import (
+    DOCUMENTARY_DATA_SOURCES,
+    REPRESENTATIVE_COUNTRIES_FILENAME,
     build_report,
     build_research_pdf,
     default_research_dir,
     default_research_pdf_path,
     ensure_research_output_dir,
     filter_missing_metric_indices,
+    format_documentary_result,
     format_metric_section,
     format_queries_section,
+    format_representative_countries_section,
     format_researcher_result,
     format_structured_result,
+    load_representative_country_spec,
     merge_countries_iso3,
     metric_human_report_path,
     metric_path,
     metric_report_path,
     parse_tags_option,
+    representative_country_guidance,
+    representative_metric,
     resolve_metric_indices,
     select_metrics,
     use_case_data_filter,
     use_case_display_name,
+    use_case_research_guidance,
     write_metric_report,
 )
+from fao_impact_monitor.utils.country import GLOBAL_SCOPE, is_global_scope
 
 logger = logging.getLogger(__name__)
+
+
+class _EmptyVectorStore:
+    """Vector store used when researcher metrics run from the web only."""
+
+    async def search(
+        self,
+        query: str,
+        *,
+        countries_iso3: Sequence[str] | None = None,
+        limit: int | None = None,
+    ) -> list[ChunkHit]:
+        del query, countries_iso3, limit
+        return []
+
 
 app = typer.Typer(add_completion=False, pretty_exceptions_enable=False)
 
@@ -199,7 +233,14 @@ def _resolve_countries(
     *,
     countries: str | None,
     countries_file: Path | None,
+    global_scope: bool = False,
 ) -> list[str]:
+    if global_scope and (countries is not None or countries_file is not None):
+        raise typer.BadParameter(
+            "Choose one mode: --global, or --countries / --countries-file"
+        )
+    if global_scope:
+        return [GLOBAL_SCOPE]
     try:
         return merge_countries_iso3(countries=countries, countries_file=countries_file)
     except ValueError as exc:
@@ -322,6 +363,65 @@ async def _run_tellus_ingest(
     return len(results)
 
 
+_GOVERNMENT_FOCUS_PARALLEL = 4
+
+
+async def resolve_representative_countries(
+    use_case_path: Path,
+    metrics: Sequence[Metric],
+) -> tuple[Any, list[RankedCountry]] | None:
+    """Rank the use-case's representative countries, or return None."""
+    spec = load_representative_country_spec(use_case_path)
+    if spec is None:
+        return None
+    try:
+        metric = representative_metric(metrics, spec)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    faostat_config = next(
+        source for source in metric.data_sources if source.source == "FAOSTAT"
+    )
+    config = FAOSTATDataSourceConfig.model_validate(faostat_config.model_dump())
+    source = get_data_source("FAOSTAT")
+    if not isinstance(source, FAOSTAT):
+        raise typer.BadParameter("FAOSTAT source is not available")
+    ranked = await asyncio.to_thread(source.rank_countries, config, n=spec.n)
+    if not ranked:
+        raise typer.BadParameter(f"FAOSTAT returned no countries for {spec.metric!r}")
+    return spec, ranked
+
+
+async def _government_for_focus(
+    source: Any,
+    metric: Metric,
+    config: Any,
+    countries: Sequence[RankedCountry],
+) -> list[Any]:
+    """Official-site search for each representative country."""
+    semaphore = asyncio.Semaphore(_GOVERNMENT_FOCUS_PARALLEL)
+
+    async def fetch(iso3: str) -> list[Any]:
+        async with semaphore:
+            try:
+                fetched = await source.get_data(metric, config, iso3)
+            except Exception:
+                logger.exception(
+                    "GovernmentReport failed for %s / %s",
+                    iso3,
+                    metric.name,
+                )
+                return []
+            for result in fetched:
+                result.metadata["dataset_name"] = iso3
+            return list(fetched)
+
+    groups = await asyncio.gather(*(fetch(country.iso3) for country in countries))
+    results: list[Any] = []
+    for group in groups:
+        results.extend(group)
+    return results
+
+
 async def _run_one_metric(
     *,
     position: int,
@@ -334,6 +434,9 @@ async def _run_one_metric(
     vector_store: ResearchVectorStore | None,
     semaphore: asyncio.Semaphore,
     web_research_enabled: bool = True,
+    guidance: str = "",
+    focus_countries: Sequence[RankedCountry] | None = None,
+    focus_metric: str = "",
 ) -> Path:
     """Run one metric and write ``output_dir/{index:04d}.md``."""
     async with semaphore:
@@ -361,7 +464,15 @@ async def _run_one_metric(
             all_results: list[Any] = []
             for config in configs:
                 source = get_data_source(config.source)
-                results = await source.get_data(metric, config, country_iso3)
+                try:
+                    results = await source.get_data(metric, config, country_iso3)
+                except Exception:
+                    logger.exception(
+                        "Structured source %s failed for %s",
+                        config.source,
+                        metric.name,
+                    )
+                    continue
                 all_results.extend(results)
             result_md, refs = format_structured_result(
                 all_results,
@@ -369,30 +480,114 @@ async def _run_one_metric(
                 plot_stem=f"{index:04d}",
             )
             queries_markdown = None
+        elif path == "documentary":
+            implemented = [
+                config
+                for config in metric.data_sources
+                if config.source in DOCUMENTARY_DATA_SOURCES
+            ]
+            skipped = [
+                config.source
+                for config in metric.data_sources
+                if config.source not in DOCUMENTARY_DATA_SOURCES
+            ]
+            source_names = ", ".join(
+                dict.fromkeys(config.source for config in implemented)
+            )
+            typer.echo(f"[{position}/{total}] {source_names}: {metric.name}")
+            documentary_results: list[Any] = []
+            ranked = list(focus_countries or [])
+            focus_iso3 = [country.iso3 for country in ranked]
+            for config in implemented:
+                source = get_data_source(config.source)
+                try:
+                    if focus_iso3 and config.source == "GovernmentReport":
+                        fetched = await _government_for_focus(
+                            source,
+                            metric,
+                            config,
+                            ranked,
+                        )
+                    elif focus_iso3 and isinstance(source, (FAO, PeerReviewed)):
+                        fetched = await source.get_data(
+                            metric,
+                            config,
+                            country_iso3,
+                            focus_iso3=focus_iso3,
+                        )
+                    else:
+                        fetched = await source.get_data(metric, config, country_iso3)
+                except Exception:
+                    logger.exception(
+                        "Documentary source %s failed for %s",
+                        config.source,
+                        metric.name,
+                    )
+                    continue
+                documentary_results.extend(fetched)
+            evidence_md, refs = format_documentary_result(
+                documentary_results,
+                skipped_sources=skipped,
+            )
+            try:
+                answer = await synthesize_documentary_answer(
+                    metric=metric,
+                    country_iso3=country_iso3,
+                    results=documentary_results,
+                    guidance=guidance,
+                    focus_countries=(
+                        [(country.iso3, country.name) for country in ranked]
+                        if ranked
+                        else None
+                    ),
+                    focus_year=ranked[0].year if ranked else None,
+                    focus_metric=focus_metric,
+                )
+            except Exception:
+                logger.exception(
+                    "Documentary synthesis failed for %s; keeping extracts",
+                    metric.name,
+                )
+                answer = ""
+            result_md = (
+                f"## Answer\n\n{answer}\n\n{evidence_md}" if answer else evidence_md
+            )
+            queries_markdown = None
         else:
             typer.echo(f"[{position}/{total}] ResearcherAgent: {metric.name}")
             assert vector_store is not None
-            output = await research(
-                metric=metric,
-                country_iso3=country_iso3,
-                vector_store=vector_store,
-                web_research_enabled=web_research_enabled,
-            )
-            result_md, refs = format_researcher_result(output)
-            queries_markdown = format_queries_section(output.query_runs)
-            human_path = metric_human_report_path(output_dir, index)
-            write_metric_report(
-                human_path,
-                format_human_markdown(output, metric=metric, section_number=index),
-            )
-            typer.echo(f"Wrote human report: {human_path}")
-            logger.info(
-                "CLI research metric done index=%s name=%r status=%s statements=%s",
-                index,
-                metric.name,
-                output.status,
-                len(output.statements),
-            )
+            try:
+                output = await research(
+                    metric=metric,
+                    country_iso3=country_iso3,
+                    vector_store=vector_store,
+                    web_research_enabled=web_research_enabled,
+                    guidance=guidance,
+                )
+            except Exception:
+                logger.exception("Research failed for %s", metric.name)
+                result_md = (
+                    f"## Answer\n\nResearch failed for {metric.name}. "
+                    "The other metrics in this run were not stopped."
+                )
+                refs = []
+                queries_markdown = None
+            else:
+                result_md, refs = format_researcher_result(output)
+                queries_markdown = format_queries_section(output.query_runs)
+                human_path = metric_human_report_path(output_dir, index)
+                write_metric_report(
+                    human_path,
+                    format_human_markdown(output, metric=metric, section_number=index),
+                )
+                typer.echo(f"Wrote human report: {human_path}")
+                logger.info(
+                    "CLI research metric done index=%s name=%r status=%s statements=%s",
+                    index,
+                    metric.name,
+                    output.status,
+                    len(output.statements),
+                )
 
         section = format_metric_section(
             section_number=index,
@@ -450,19 +645,20 @@ async def _run_research(
             typer.echo(f"Nothing to do for {country_iso3}: all selected reports exist")
             return output_dir
 
-    structured_count = sum(
-        1 for _, metric in selected if metric_path(metric) != "researcher"
-    )
-    research_count = len(selected) - structured_count
+    paths = [metric_path(metric) for _, metric in selected]
+    research_count = sum(path == "researcher" for path in paths)
+    documentary_count = sum(path == "documentary" for path in paths)
+    structured_count = len(selected) - research_count - documentary_count
     title = _use_case_title(use_case_path)
     logger.info(
         "Research plan: use_case=%s country=%s selected=%s "
-        "structured=%s researcher=%s fao_repo=%s tellus=%s "
+        "structured=%s documentary=%s researcher=%s fao_repo=%s tellus=%s "
         "output_dir=%s max_parallel=%s",
         use_case_path,
         country_iso3,
         [(i, m.name, metric_path(m), m.tags) for i, m in selected],
         structured_count,
+        documentary_count,
         research_count,
         use_fao_repo,
         use_tellus,
@@ -471,7 +667,8 @@ async def _run_research(
     )
     typer.echo(
         f"Loaded {len(metrics)} metric(s); running {len(selected)} "
-        f"({structured_count} structured data, {research_count} ResearcherAgent) "
+        f"({structured_count} structured data, {documentary_count} documentary, "
+        f"{research_count} ResearcherAgent) "
         f"for {country_iso3} with max_parallel={max_parallel}"
     )
 
@@ -483,13 +680,20 @@ async def _run_research(
         )
 
     needs_mongo = research_count > 0 and (use_fao_repo or use_tellus)
-    if research_count > 0 and not use_fao_repo and not use_tellus:
+    if (
+        research_count > 0
+        and not use_fao_repo
+        and not use_tellus
+        and not web_research_enabled
+    ):
         raise typer.BadParameter(
-            "Researcher metrics require --fao-repo and/or --tellus"
+            "Researcher metrics require --fao-repo, --tellus, or --web-research"
         )
 
     client: Any | None = None
     vector_store: ResearchVectorStore | None = None
+    if research_count > 0 and not needs_mongo:
+        vector_store = _EmptyVectorStore()
     if needs_mongo:
         client, vector_store = await _connect_research_mongo(
             use_fao_repo=use_fao_repo,
@@ -498,6 +702,39 @@ async def _run_research(
         )
 
     ensure_research_output_dir(output_dir)
+    ranked: list[RankedCountry] | None = None
+    focus_metric_name = ""
+    if is_global_scope(country_iso3):
+        resolved = await resolve_representative_countries(use_case_path, metrics)
+        if resolved is not None:
+            spec, ranked = resolved
+            focus_metric_name = spec.metric
+            typer.echo(
+                "Representative countries from "
+                f"{spec.metric} ({ranked[0].year}): "
+                + ", ".join(country.iso3 for country in ranked)
+            )
+            selection_path = output_dir / REPRESENTATIVE_COUNTRIES_FILENAME
+            selection_path.write_text(
+                format_representative_countries_section(
+                    metric_name=spec.metric,
+                    countries=ranked,
+                ),
+                encoding="utf-8",
+            )
+            typer.echo(f"Wrote representative countries: {selection_path}")
+    note = None
+    if ranked:
+        note = representative_country_guidance(
+            metric_name=focus_metric_name,
+            year=ranked[0].year,
+            countries=[(country.iso3, country.name) for country in ranked],
+        )
+    guidance = use_case_research_guidance(
+        use_case_path,
+        global_scope=is_global_scope(country_iso3),
+        representative_note=note,
+    )
     semaphore = asyncio.Semaphore(max_parallel)
     try:
         total = len(selected)
@@ -513,6 +750,9 @@ async def _run_research(
                 vector_store=vector_store,
                 semaphore=semaphore,
                 web_research_enabled=web_research_enabled,
+                guidance=guidance,
+                focus_countries=ranked,
+                focus_metric=focus_metric_name,
             )
             for position, (index, metric) in enumerate(selected, start=1)
         ]
@@ -602,6 +842,14 @@ def _echo_research_dry_run(
     for index, metric in selected:
         tags = ", ".join(metric.tags) if metric.tags else "(none)"
         typer.echo(f"    {index:04d} {metric.name} [{tags}]")
+    if any(is_global_scope(iso3) for iso3 in countries_iso3):
+        spec = load_representative_country_spec(use_case)
+        if spec is not None:
+            try:
+                representative_metric(list(metrics), spec)
+            except ValueError as exc:
+                raise typer.BadParameter(str(exc)) from exc
+            typer.echo(f"  representative countries: {spec.metric}, n={spec.n}")
     for iso3 in countries_iso3:
         output_dir = output_root / use_case.stem / iso3
         typer.echo(f"  output: {output_dir}")
@@ -653,6 +901,18 @@ def research_command(
             help="Skip metrics that already have a non-empty NNNN.md report.",
         ),
     ] = False,
+    global_scope: Annotated[
+        bool,
+        typer.Option(
+            "--global",
+            help=(
+                "One all-countries report. Structured series are averaged. "
+                "When the use case sets representative_countries, text metrics "
+                "cover the top producers from that FAOSTAT metric. "
+                "Mutually exclusive with --countries."
+            ),
+        ),
+    ] = False,
     dry_run: Annotated[
         bool,
         typer.Option(
@@ -664,7 +924,9 @@ def research_command(
     """Run structured sources and/or ResearcherAgent; write markdown reports."""
     _configure_logging()
     countries_iso3 = _resolve_countries(
-        countries=countries, countries_file=countries_file
+        countries=countries,
+        countries_file=countries_file,
+        global_scope=global_scope,
     )
     metrics = Metric.from_use_case(use_case)
     metric_indices = _resolve_metric_selection(metrics, metric=metric, tags=tags)
@@ -860,6 +1122,16 @@ def report_command(
         bool,
         typer.Option("--undrr", help="Generate the UNDRR disaster-loss summary."),
     ] = False,
+    global_scope: Annotated[
+        bool,
+        typer.Option(
+            "--global",
+            help=(
+                "Compile the report in reports/<use-case>/GLOBAL/. "
+                "Mutually exclusive with --countries."
+            ),
+        ),
+    ] = False,
     dry_run: Annotated[
         bool,
         typer.Option("--dry-run", help="Print the report plan without writing files."),
@@ -868,7 +1140,9 @@ def report_command(
     """Compile impact, UNDRR, and/or combined metrics reports."""
     _configure_logging()
     countries_iso3 = _resolve_countries(
-        countries=countries, countries_file=countries_file
+        countries=countries,
+        countries_file=countries_file,
+        global_scope=global_scope,
     )
 
     any_flag = impact or technical or human or undrr
@@ -876,6 +1150,15 @@ def report_command(
     do_technical = technical
     do_human = human or not any_flag
     do_undrr = undrr
+    if global_scope and (impact or undrr):
+        raise typer.BadParameter(
+            "Impact and UNDRR reports are country reports. "
+            "Use --countries for those, or --human / --technical with --global."
+        )
+    if global_scope and not any_flag:
+        do_impact = False
+        do_undrr = False
+        do_human = True
 
     if dry_run:
         _echo_report_dry_run(

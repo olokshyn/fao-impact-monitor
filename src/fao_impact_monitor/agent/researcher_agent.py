@@ -37,7 +37,7 @@ from fao_impact_monitor.data_provider.web_scout_provider import (
     run_web_scout_research,
 )
 from fao_impact_monitor.metric.metric import Metric
-from fao_impact_monitor.utils.country import iso3_to_country_name
+from fao_impact_monitor.utils.country import is_global_scope, iso3_to_country_name
 from fao_impact_monitor.utils.document_uri import markdown_document_target
 
 logger = logging.getLogger(__name__)
@@ -590,6 +590,7 @@ class ResearchState(BaseModel):
     draft_statements: list[AnswerStatement] = Field(default_factory=list)
     verified_statements: list[AnswerStatement] = Field(default_factory=list)
     verifications: list[StatementVerification] = Field(default_factory=list)
+    guidance: str = ""
     next_claim_seq: int = 1
     next_statement_seq: int = 1
     analyzed_visual_artifact_ids: set[str] = Field(default_factory=set)
@@ -937,7 +938,14 @@ async def _enrich_visual_chunk(
         for artifact in loaded
     )
     analysis_text = (
-        f"{_metric_prompt_block(state.metric, state.country_name, state.country_iso3)}"
+        f"{
+            _metric_prompt_block(
+                state.metric,
+                state.country_name,
+                state.country_iso3,
+                state.guidance,
+            )
+        }"
         f"\nVisual artifacts:\n{artifact_manifest}\n\n"
         f"Canonical source text:\n{chunk.chunk_text}\n\n"
         "Return only additional metric-relevant observations directly visible in "
@@ -1029,13 +1037,29 @@ async def _enrich_visual_chunks(
             )
 
 
-def _metric_prompt_block(metric: Metric, country_name: str, country_iso3: str) -> str:
+def _evidence_constraint(guidance: str) -> str:
+    """Return the use-case evidence rule, or the El Niño periods when unset."""
+    text = guidance.strip()
+    if text:
+        return text
+    return f"Use only these eligible El Nino event periods: {EL_NINO_EVENT_PERIODS}."
+
+
+def _metric_prompt_block(
+    metric: Metric,
+    country_name: str,
+    country_iso3: str,
+    guidance: str = "",
+) -> str:
+    constraint = guidance.strip() or (
+        f"Eligible El Nino event periods: {EL_NINO_EVENT_PERIODS}"
+    )
     return (
         f"Metric.name:\n{metric.name}\n\n"
         f"Metric.description:\n{metric.description}\n\n"
         f"Metric.unit:\n{metric.unit}\n\n"
         f"Country: {country_name} ({country_iso3})\n"
-        f"Eligible El Nino event periods: {EL_NINO_EVENT_PERIODS}\n"
+        f"{constraint}\n"
     )
 
 
@@ -1344,24 +1368,36 @@ def _fallback_pdf_queries(
     metric: Metric,
     country_name: str,
     limit: int,
+    guidance: str = "",
 ) -> list[ResearchQuery]:
     """Deterministic quantitative queries used if query generation fails."""
-    raw = [
-        f"{country_name} El Nino {metric.name} quantitative measurements",
-        f"{country_name} El Nino {metric.name} quantitative numerical estimates",
-        (
-            f"{country_name} El Nino percentage hectares affected area "
-            "production yield loss people households livestock"
-        ),
-        (
-            f"{country_name} El Nino {metric.name} table figure chart "
-            "assessment estimate statistics"
-        ),
-        (
-            f"{country_name} El Nino {EL_NINO_EVENT_PERIODS} {metric.name} "
-            "assessment data values 2026-27 forecast outlook"
-        ),
-    ]
+    if guidance.strip():
+        raw = [
+            f"{country_name} {metric.name} quantitative measurements",
+            f"{country_name} {metric.name} {metric.description}",
+            (
+                f"{country_name} {metric.name} statistics table "
+                "production yield area households"
+            ),
+            f"{country_name} {guidance.strip()} {metric.name}",
+        ]
+    else:
+        raw = [
+            f"{country_name} El Nino {metric.name} quantitative measurements",
+            f"{country_name} El Nino {metric.name} quantitative numerical estimates",
+            (
+                f"{country_name} El Nino percentage hectares affected area "
+                "production yield loss people households livestock"
+            ),
+            (
+                f"{country_name} El Nino {metric.name} table figure chart "
+                "assessment estimate statistics"
+            ),
+            (
+                f"{country_name} El Nino {EL_NINO_EVENT_PERIODS} {metric.name} "
+                "assessment data values 2026-27 forecast outlook"
+            ),
+        ]
     return [
         ResearchQuery(
             query=query,
@@ -1396,19 +1432,24 @@ def _bounded_web_depth(config: ResearcherConfig) -> dict[str, Any]:
     }
 
 
-def _web_query(metric: Metric, country_name: str) -> str:
+def _web_query(metric: Metric, country_name: str, guidance: str = "") -> str:
+    constraint = _evidence_constraint(guidance)
+    subject = (
+        f"this metric: {metric.name}"
+        if guidance.strip()
+        else f"this El Nino impact metric: {metric.name}"
+    )
     return (
         f"Find authoritative quantitative and outlook evidence for {country_name} "
-        f"that answers this El Nino impact metric: {metric.name}. "
+        f"that answers {subject}. "
         f"Required answer form or unit: {metric.unit}. "
         f"Analysis required: {metric.description}. Report numerical values, "
         "units, affected area or population, magnitude, geography, event and "
         "reporting period where available. Also seek the numerator, denominator, "
         "and directly convertible component measurements implied by the metric. "
-        "Include 2026-27 forecasts, current-season production, prices, trade, "
-        "and food-security outlooks even when they are not in the exact unit. "
-        "Only use these El Nino event "
-        f"periods: {EL_NINO_EVENT_PERIODS}."
+        "Include current-season production, prices, trade, and food-security "
+        "outlooks even when they are not in the exact unit. "
+        f"{constraint}"
     )
 
 
@@ -1524,6 +1565,8 @@ def _country_name_variants(state: ResearchState) -> list[str]:
 
 
 def _mentions_selected_country(state: ResearchState, text: str) -> bool:
+    if is_global_scope(state.country_iso3):
+        return True
     folded = normalize_for_quote_match(text).casefold()
     return any(name.casefold() in folded for name in _country_name_variants(state))
 
@@ -1656,7 +1699,14 @@ async def _judge_claim_usefulness(
             for claim in batch
         )
         user = (
-            f"{_metric_prompt_block(state.metric, state.country_name, state.country_iso3)}"
+            f"{
+                _metric_prompt_block(
+                    state.metric,
+                    state.country_name,
+                    state.country_iso3,
+                    state.guidance,
+                )
+            }"
             "\nDesired answer shape from Metric.example (structure only; never "
             f"copy its facts):\n{state.metric.example}\n\n"
             f"Source-validated claims to judge:\n{claims_block}"
@@ -1886,10 +1936,15 @@ async def research(
     web_research_fn: WebResearchFn | None = None,
     web_research_enabled: bool = True,
     generate_research_queries_fn: GenerateResearchQueriesFn | None = None,
+    guidance: str | None = None,
 ) -> ResearcherOutput:
     """Mine country-filtered PDF evidence, then append bounded web evidence."""
     cfg = config or get_config().researcher
-    country_name = iso3_to_country_name(country_iso3)
+    country_name = (
+        "all countries"
+        if is_global_scope(country_iso3)
+        else iso3_to_country_name(country_iso3)
+    )
     main_model = model or build_chat_model(llm_model=cfg.llm_model)
     verify_model = verifier_model or build_chat_model(
         llm_model=cfg.verifier_llm_model,
@@ -1900,6 +1955,7 @@ async def research(
         country_iso3=country_iso3.upper(),
         country_name=country_name,
         research_iteration=1,
+        guidance=(guidance or "").strip(),
     )
     logger.info(
         "Researcher START country=%s metric=%r pdf_queries=%s pdf_claim_target=%s "
@@ -1917,8 +1973,7 @@ async def research(
             explanation=(
                 f"{metric.description}\nPrioritize quantitative evidence that "
                 "matches the requested answer form and the structural depth of "
-                "the example. Use only these eligible El Nino event periods: "
-                f"{EL_NINO_EVENT_PERIODS}."
+                f"the example. {_evidence_constraint(state.guidance)}"
             ),
             country_name=country_name,
             country_iso3=state.country_iso3,
@@ -1938,6 +1993,7 @@ async def research(
             metric,
             country_name,
             cfg.max_pdf_queries_per_metric,
+            guidance=state.guidance,
         )
 
     seen_queries: set[str] = set()
@@ -1957,6 +2013,7 @@ async def research(
             metric,
             country_name,
             cfg.max_pdf_queries_per_metric,
+            guidance=state.guidance,
         )
     state.current_queries = pdf_queries
     state.all_queries.extend(pdf_queries)
@@ -2066,7 +2123,7 @@ async def research(
     selected_web: list[EvidenceClaim] = []
     if web_research_enabled:
         state.research_iteration = 2
-        web_query = _web_query(metric, country_name)
+        web_query = _web_query(metric, country_name, guidance=state.guidance)
         try:
             mapped = await run_web_scout_research(
                 web_query,
@@ -2247,7 +2304,14 @@ async def _extract_claims(
         else ""
     )
     user = (
-        f"{_metric_prompt_block(state.metric, state.country_name, state.country_iso3)}"
+        f"{
+            _metric_prompt_block(
+                state.metric,
+                state.country_name,
+                state.country_iso3,
+                state.guidance,
+            )
+        }"
         "\nDesired answer shape from Metric.example (structure only; never copy "
         f"its facts):\n{example}\n\n"
         f"Extract at most {max_claims_per_source} distinct atomic verbatim claims "
@@ -2494,7 +2558,14 @@ async def _draft_and_verify(
         f"{state.metric.example}"
     )
     user = (
-        f"{_metric_prompt_block(state.metric, state.country_name, state.country_iso3)}"
+        f"{
+            _metric_prompt_block(
+                state.metric,
+                state.country_name,
+                state.country_iso3,
+                state.guidance,
+            )
+        }"
         f"\n{style}\n\nValidated claims:\n{claims_block}\n\n"
         "Produce a comprehensive synthesis that covers every listed claim. "
         "Combine compatible claims when useful and cite every supporting "

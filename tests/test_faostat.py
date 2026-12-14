@@ -228,6 +228,65 @@ def test_land_use_data_uses_exact_item_element_country_and_year(
     assert list(result.data["value"]) == [3.74]
 
 
+def test_global_scope_averages_countries_and_skips_regions(tmp_path: Path) -> None:
+    archive_path = (
+        tmp_path / "FAOSTAT_A-S_E" / "Inputs_LandUse_E_All_Data_(Normalized).zip"
+    )
+    archive_path.parent.mkdir(parents=True)
+    rows = (
+        "114,'404,Kenya,6690,Land area equipped for irrigation,7252,"
+        "Share in Cropland,2023,2023,%,3.70,E,\n"
+        "100,'356,India,6690,Land area equipped for irrigation,7252,"
+        "Share in Cropland,2023,2023,%,44.85,E,\n"
+        "5000,'5000,World,6690,Land area equipped for irrigation,7252,"
+        "Share in Cropland,2023,2023,%,99.0,E,\n"
+    )
+    with ZipFile(archive_path, "w", ZIP_DEFLATED) as archive:
+        archive.writestr(LAND_MEMBER, LAND_HEADER + rows)
+    config = _land_config(tmp_path)
+
+    results = asyncio.run(FAOSTAT().get_data(_metric(config), config, "GLOBAL"))
+
+    assert len(results) == 1
+    result = results[0]
+    assert isinstance(result, FAOSTATDataResult)
+    assert result.metadata["aggregation"] == "mean"
+    assert result.metadata["country_count"] == 2
+    assert list(result.data["year"]) == [2023]
+    assert result.data["value"].iloc[0] == pytest.approx((3.70 + 44.85) / 2)
+    assert int(result.data["country_count"].iloc[0]) == 2
+
+
+def test_rank_countries_uses_latest_year_and_skips_regions(tmp_path: Path) -> None:
+    archive_path = (
+        tmp_path / "FAOSTAT_A-S_E" / "Inputs_LandUse_E_All_Data_(Normalized).zip"
+    )
+    archive_path.parent.mkdir(parents=True)
+    rows = (
+        "100,'356,India,6690,Land area equipped for irrigation,7252,"
+        "Share in Cropland,2022,2022,%,99.0,E,\n"
+        "114,'404,Kenya,6690,Land area equipped for irrigation,7252,"
+        "Share in Cropland,2023,2023,%,3.70,E,\n"
+        "100,'356,India,6690,Land area equipped for irrigation,7252,"
+        "Share in Cropland,2023,2023,%,44.85,E,\n"
+        "21,'076,Brazil,6690,Land area equipped for irrigation,7252,"
+        "Share in Cropland,2023,2023,%,10.0,E,\n"
+        "5000,'5000,World,6690,Land area equipped for irrigation,7252,"
+        "Share in Cropland,2023,2023,%,99.0,E,\n"
+    )
+    with ZipFile(archive_path, "w", ZIP_DEFLATED) as archive:
+        archive.writestr(LAND_MEMBER, LAND_HEADER + rows)
+    config = _land_config(tmp_path)
+
+    ranked = FAOSTAT().rank_countries(config, n=2)
+
+    assert [(country.iso3, country.name, country.year) for country in ranked] == [
+        ("IND", "India", 2023),
+        ("BRA", "Brazil", 2023),
+    ]
+    assert ranked[0].value == pytest.approx(44.85)
+
+
 def test_trade_data_uses_aggregate_item_and_exact_element(tmp_path: Path) -> None:
     _write_trade_archive(tmp_path)
     config = _trade_config(tmp_path)

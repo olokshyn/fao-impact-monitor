@@ -871,3 +871,36 @@ def test_vs_search_cli_forwards_query_country_and_limit(
     assert captured["limit"] == 7
     assert captured["use_fao_repo"] is True
     assert captured["use_tellus"] is True
+
+
+def test_research_cli_global_is_a_separate_mode() -> None:
+    result = CliRunner().invoke(
+        pipeline.app,
+        [
+            "research",
+            "--global",
+            "--use-case",
+            "use-cases/bioeconomy-banana.json",
+            "--dry-run",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert "countries: GLOBAL" in result.output
+    assert "reports/bioeconomy-banana/GLOBAL" in result.output
+
+
+def test_research_cli_rejects_global_with_countries() -> None:
+    result = CliRunner().invoke(
+        pipeline.app,
+        [
+            "research",
+            "--global",
+            "--countries",
+            "CRI",
+            "--use-case",
+            "use-cases/bioeconomy-banana.json",
+            "--dry-run",
+        ],
+    )
+    assert result.exit_code != 0
+    assert "Choose one mode" in result.output

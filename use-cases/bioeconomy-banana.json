@@ -1,0 +1,668 @@
+{
+    "name": "Bioeconomy banana",
+    "description": "Banana value-chain biomass and the bioeconomy pathways that can valorize residues, by-products, and losses.",
+    "topic": "Banana value-chain biomass and bioeconomy valorization opportunities",
+    "data_filter": "evidence on banana production, biomass, residues, and bioeconomy valorization pathways",
+    "report_pdf_template": "{country} metrics {name}.pdf",
+    "data_sources": [],
+    "representative_countries": {
+        "metric": "Banana production volume",
+        "n": 20
+    },
+    "metrics": [
+        {
+            "name": "Banana production volume",
+            "description": "National banana production volume and its historical trend. Country runs are the building blocks of the global total.",
+            "example": "Global banana production reached approximately 139 million tonnes in 2024, representing more than a sixfold increase since 1961 and an average annual growth rate of 2.9% over 1961-2024.",
+            "unit": "t",
+            "data_sources": [
+                {
+                    "source": "FAOSTAT",
+                    "dataset": "Production: Crops and livestock products",
+                    "indicator": "Banana production",
+                    "item_code": "486",
+                    "element": "Production",
+                    "element_code": "5510",
+                    "unit": "t",
+                    "exclusive": true
+                }
+            ],
+            "tags": ["sector", "structured", "faostat"]
+        },
+        {
+            "name": "Main banana-producing countries",
+            "description": "National banana production used to compare producing countries and their geographic distribution.",
+            "example": "Banana cultivation is concentrated in tropical and subtropical zones, particularly Latin America and the Caribbean, South and Southeast Asia and Sub-Saharan Africa. India (27%), China (8.7%), Indonesia (6.7%), Ecuador (5.4%) and Brazil (5.1%) together produce more than 50% of global output.",
+            "unit": "t",
+            "data_sources": [
+                {
+                    "source": "FAOSTAT",
+                    "dataset": "Production: Crops and livestock products",
+                    "indicator": "Banana production",
+                    "item_code": "486",
+                    "element": "Production",
+                    "element_code": "5510",
+                    "unit": "t",
+                    "exclusive": true
+                }
+            ],
+            "tags": ["sector", "structured", "faostat"]
+        },
+        {
+            "name": "Importance for food security, livelihoods and national economies",
+            "description": "How bananas matter for food security, livelihoods, and national economies, including production, trade, and export earnings.",
+            "example": "Bananas are among the world's most produced, traded and consumed fruits and are important both for food security and export earnings. In 2025, global banana production for export reached an estimated 20.8 million tonnes, while global net imports amounted to 19.9 million tonnes. Production supports millions of livelihoods across more than 150 producing countries, with exports concentrated in a few major origins.",
+            "data_sources": [
+                {
+                    "source": "FAO",
+                    "scope": "socioeconomic studies and banana market reviews"
+                },
+                {
+                    "source": "GovernmentReport",
+                    "scope": "national statistics and government socioeconomic studies"
+                },
+                {
+                    "source": "PeerReviewed",
+                    "scope": "socioeconomic and value-chain studies"
+                },
+                {
+                    "source": "InternationalOrganization",
+                    "scope": "IFAD"
+                }
+            ],
+            "tags": [
+                "sector",
+                "fao",
+                "government_report",
+                "peer_reviewed",
+                "international_organization"
+            ]
+        },
+        {
+            "name": "Value-chain structure and main actors",
+            "description": "The banana value-chain structure and the main actors from production through consumption, including differences between domestic and export-oriented chains.",
+            "example": "The banana value chain involves primary producers, including large numbers of smallholders in many producing countries, alongside producer organizations, traders, packing facilities, processors, exporters, retailers and final consumers. The importance and organization of these actors differ substantially between domestic and export-oriented value chains.",
+            "data_sources": [
+                {
+                    "source": "FAO",
+                    "scope": "value-chain studies"
+                },
+                {
+                    "source": "GovernmentReport",
+                    "scope": "government value-chain sources"
+                },
+                {
+                    "source": "PeerReviewed",
+                    "scope": "value-chain literature"
+                }
+            ],
+            "tags": ["sector", "fao", "government_report", "peer_reviewed"]
+        },
+        {
+            "name": "Main challenges affecting the value chain",
+            "description": "The main challenges affecting the banana value chain, including market volatility, climate risks, pests and diseases, and post-harvest losses.",
+            "example": "Major challenges affecting the banana value chain include market volatility, climate risks, pests and diseases and post-harvest losses. In 2025, adverse weather caused severe disruptions. The spread of plant diseases, notably Fusarium Wilt TR4 and black sigatoka, further reduced yields and increased production costs. Post-harvest losses typically range from 10-30% across developing regions.",
+            "data_sources": [
+                {
+                    "source": "FAO",
+                    "scope": "banana market and crop-challenge reports"
+                },
+                {
+                    "source": "GovernmentReport",
+                    "scope": "government reports on production risks and losses"
+                },
+                {
+                    "source": "PeerReviewed",
+                    "scope": "value-chain, pest, climate, and post-harvest literature"
+                }
+            ],
+            "tags": ["sector", "fao", "government_report", "peer_reviewed"]
+        },
+        {
+            "name": "Scale and nature of bioeconomy-relevant biomass",
+            "description": "The scale and nature of bioeconomy-relevant banana biomass, residues, by-products, and losses.",
+            "example": "Each tonne of bananas harvested can generate up to four tonnes of agricultural residues, including pseudostems (70-75%), leaves (11%), rachis (4%), flowers (0.8%), rejected fruit (2.5%) and peels (10%), creating a substantial resource base for alternative uses.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "value-chain and resource-flow studies"
+                },
+                {
+                    "source": "FAO",
+                    "scope": "banana residue and biomass studies"
+                },
+                {
+                    "source": "GovernmentReport",
+                    "scope": "government technical studies"
+                }
+            ],
+            "tags": ["sector", "peer_reviewed", "fao", "government_report"]
+        },
+        {
+            "name": "Biomass streams by value-chain stage",
+            "description": "The main stages of the banana value chain and the biomass streams generated at each stage.",
+            "example": "Field production: pseudostems, leaves and flowers. Packing/grading: rejected and off-grade fruit. Processing: peels, organic residues and wastewater. Transport/retail: unsold, damaged or spoiled fruit. Consumption: household and food-service organic waste.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "value-chain studies"
+                },
+                {
+                    "source": "FAO",
+                    "scope": "banana value-chain studies"
+                },
+                {
+                    "source": "InternationalOrganization",
+                    "scope": "technical and institutional reports"
+                }
+            ],
+            "tags": ["biomass", "peer_reviewed", "fao", "international_organization"]
+        },
+        {
+            "name": "Relative quantity of biomass fractions",
+            "description": "The relative quantity of the main banana biomass fractions.",
+            "example": "Banana pseudostem is the dominant biomass fraction, with estimates of approximately 60-80% of total banana biomass. One biomass distribution indicates approximately 70-75% pseudostem, 11% leaves, 10% peels, 4% rachis and 2.5% rejected fruit.",
+            "unit": "%",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "biomass and mass-flow studies"
+                }
+            ],
+            "tags": ["biomass", "peer_reviewed"]
+        },
+        {
+            "name": "Physical and compositional properties",
+            "description": "The physical and compositional properties of banana biomass that determine possible uses.",
+            "example": "Pseudostem is a lignocellulosic biomass containing around 90% water. Its fibrous cellulose-rich structure creates opportunities for material uses, while high moisture strongly affects storage, transport and conversion options.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "characterization studies"
+                }
+            ],
+            "tags": ["biomass", "peer_reviewed"]
+        },
+        {
+            "name": "Current biomass management and productive uses",
+            "description": "How banana biomass is currently managed and which productive uses already exist. Residues should not automatically be treated as waste.",
+            "example": "Banana biomass can already serve as mulch, soil cover, nutrient source, animal feed, compost or fuel. Other fractions may be discarded or burned. Current use is highly context-dependent.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "agronomic and value-chain literature"
+                },
+                {
+                    "source": "FAO",
+                    "scope": "banana residue management"
+                }
+            ],
+            "tags": ["biomass", "peer_reviewed", "fao"]
+        },
+        {
+            "name": "Competing uses and sustainability functions",
+            "description": "Competing uses and sustainability functions of banana biomass, including how much can be removed without undermining soil functions.",
+            "example": "Returning pseudostem to fields can support organic matter, nutrient cycling, soil moisture retention and erosion protection. Any alternative valorization strategy needs to consider how much biomass can be removed without undermining these functions.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "agronomy and soil literature"
+                },
+                {
+                    "source": "FAO",
+                    "scope": "sustainability sources"
+                }
+            ],
+            "tags": ["biomass", "peer_reviewed", "fao"]
+        },
+        {
+            "name": "Valorization pathways by biomass stream",
+            "description": "Potential valorization pathways for each relevant banana biomass stream across physical, biological, chemical, and thermochemical processing routes.",
+            "example": "Pseudostem can undergo physical or mechanical processing for fibres and pulp; bioprocessing through fermentation or anaerobic digestion; chemical processing for extraction of compounds and cellulose; and thermochemical processing for energy or carbon-rich products. Rejected fruit can support food, feed and fermentation uses, while peels and other residues can enter ingredient, feed, compost or bioenergy pathways.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "reviews and primary process studies"
+                },
+                {
+                    "source": "FAO",
+                    "scope": "banana valorization studies"
+                },
+                {
+                    "source": "ResearchProgramme",
+                    "scope": "CORDIS and recognized public research programmes"
+                }
+            ],
+            "tags": ["valorization", "peer_reviewed", "fao", "research_programme"]
+        },
+        {
+            "name": "Biomass to product chain",
+            "description": "The chain from biomass through processing and product to final application for each relevant pathway.",
+            "example": "Pseudostem to decortication to natural fibres to textiles, paper, packaging or composites. Pseudostem to hydrolysis and fermentation to organic acids, enzymes or building blocks to industrial applications. Pseudostem to anaerobic digestion to biogas and digestate to energy and fertilizer use.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "process and value-chain literature"
+                }
+            ],
+            "tags": ["valorization", "peer_reviewed"]
+        },
+        {
+            "name": "Pathway family",
+            "description": "The pathway family for each identified opportunity, classified from retrieved evidence using the agreed taxonomy.",
+            "example": "Fibre extraction is a bio-based material pathway. Fermentation to organic acids is a bio-based chemical or ingredient pathway. Anaerobic digestion is bioenergy plus circular nutrient recovery. Compost and mulch are a soil and circular bioinput pathway.",
+            "tags": ["valorization", "synthesis"]
+        },
+        {
+            "name": "Technology maturity and demonstrated scale",
+            "description": "The technology maturity and demonstrated scale of each banana biomass pathway.",
+            "example": "Fibre extraction, composting and anaerobic digestion use relatively established technologies, while some advanced microbial or biochemical pathways remain at laboratory, pilot or demonstration stage and may require more complex processing.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "technology maturity literature"
+                },
+                {
+                    "source": "ResearchProgramme",
+                    "scope": "CORDIS and public demonstration programmes"
+                },
+                {
+                    "source": "GovernmentReport",
+                    "scope": "government and project sources"
+                }
+            ],
+            "tags": [
+                "valorization",
+                "peer_reviewed",
+                "research_programme",
+                "government_report"
+            ]
+        },
+        {
+            "name": "Real-world application in LMICs",
+            "description": "Evidence of real-world application of banana biomass pathways, especially in low- and middle-income countries.",
+            "example": "Industrial-readiness evidence exists for banana fibre in Uganda, while banana-processing waste-to-energy pathways have also been assessed in Uganda. These demonstrate LMIC relevance but not automatic transferability to other contexts.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "case studies"
+                },
+                {
+                    "source": "FAO",
+                    "scope": "implementation and country studies"
+                },
+                {
+                    "source": "InternationalOrganization",
+                    "scope": "UNIDO and CGIAR"
+                },
+                {
+                    "source": "GovernmentReport",
+                    "scope": "government and public project sources"
+                },
+                {
+                    "source": "ResearchProgramme",
+                    "scope": "public demonstration programmes"
+                }
+            ],
+            "tags": [
+                "valorization",
+                "peer_reviewed",
+                "fao",
+                "international_organization",
+                "government_report",
+                "research_programme"
+            ]
+        },
+        {
+            "name": "Comparative relevance of biomass fractions",
+            "description": "Comparative relevance of the main banana biomass fractions for further valorization, synthesized from biomass and pathway evidence.",
+            "example": "Pseudostem stands out in banana because it represents approximately 60-80% of total biomass, is generated during every harvest cycle and supports multiple technically credible uses. Leaves, fruit, peels and flowers nevertheless retain distinct opportunities.",
+            "tags": ["opportunity", "synthesis"]
+        },
+        {
+            "name": "Priority fraction or multi-stream approach",
+            "description": "Whether the evidence supports one priority biomass fraction, several priority fractions, or a multi-stream approach.",
+            "example": "In banana, the evidence supports pseudostem as a strong focal stream because of its scale, regular generation and versatility. In another value chain, evidence may instead support several complementary biomass fractions or an integrated multi-stream biorefinery.",
+            "tags": ["opportunity", "synthesis"]
+        },
+        {
+            "name": "Sustainability consideration for prioritization",
+            "description": "The main sustainability consideration that should affect which banana biomass fraction is prioritized.",
+            "example": "High theoretical biomass availability does not equal sustainable availability. Pseudostem removal needs to be balanced against existing soil-cover, organic-matter and nutrient-cycling functions.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "agronomy and environmental evidence"
+                },
+                {
+                    "source": "FAO",
+                    "scope": "sustainability guidance"
+                }
+            ],
+            "tags": ["opportunity", "peer_reviewed", "fao"]
+        },
+        {
+            "name": "Food and nutrition use of prioritized biomass",
+            "description": "Potential food and nutrition uses of the prioritized banana biomass or fraction.",
+            "example": "The inner core of banana pseudostem is edible and contains dietary fibre and minerals including potassium and calcium, supporting consideration of food-first uses where safe and culturally acceptable.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "food and nutrition studies"
+                },
+                {
+                    "source": "FAO",
+                    "scope": "food and nutrition guidance"
+                }
+            ],
+            "tags": ["pyramid", "peer_reviewed", "fao"]
+        },
+        {
+            "name": "Product-value category of each pathway",
+            "description": "The relative product-value category of each identified banana biomass pathway.",
+            "example": "Banana pathways can be positioned broadly from food to high-value bio-based ingredients and building blocks, then materials, energy, and soil inputs, according to final product, value-generation potential and cascade-use logic.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "techno-economic and value-chain literature"
+                },
+                {
+                    "source": "MarketEvidence",
+                    "scope": "market evidence"
+                }
+            ],
+            "tags": ["pyramid", "peer_reviewed", "market_evidence"]
+        },
+        {
+            "name": "Technical complexity and infrastructure requirements",
+            "description": "Technical complexity, capital intensity, and infrastructure requirements across banana biomass pathways.",
+            "example": "Food-grade stabilization requires processing and food-safety control. Microbial fermentation requires advanced pretreatment, bioprocess control and purification. Fibre extraction is comparatively less complex and can potentially be localized. Composting represents the least technically complex baseline option.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "engineering, techno-economic, and case-study literature"
+                }
+            ],
+            "tags": ["pyramid", "peer_reviewed"]
+        },
+        {
+            "name": "Evidence for the pathway hierarchy",
+            "description": "Evidence supporting the ordering of banana biomass pathways, starting from food-first uses.",
+            "example": "Food applications are considered first in line with FAO's food-first principle. Beyond food, higher-value biochemical pathways may generate greater economic value but require more sophisticated technology, capital and infrastructure. Materials occupy an intermediate position. Energy and soil-input pathways generally offer more locally accessible cascade options.",
+            "data_sources": [
+                {
+                    "source": "FAO",
+                    "scope": "FAO Aspirational Principles and food-first guidance"
+                },
+                {
+                    "source": "PeerReviewed",
+                    "scope": "circular bioeconomy and value-hierarchy literature"
+                }
+            ],
+            "tags": ["pyramid", "fao", "peer_reviewed"]
+        },
+        {
+            "name": "Cascading or sequential use",
+            "description": "Potential for cascading or sequential use of banana biomass across pathways.",
+            "example": "Pseudostem fractions suitable for food or fibre can be valorized first, with residual biomass subsequently directed toward anaerobic digestion, nutrient recovery or composting, increasing overall biomass utilization.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "biorefinery and cascade-use studies"
+                },
+                {
+                    "source": "FAO",
+                    "scope": "cascade-use and bioeconomy guidance"
+                }
+            ],
+            "tags": ["pyramid", "peer_reviewed", "fao"]
+        },
+        {
+            "name": "Pathway description and value proposition",
+            "description": "A description and value proposition for an individual banana biomass pathway.",
+            "example": "Fibre, pulp and cellulose: long, strong fibres from pseudostem can be extracted and used in textiles, paper, biodegradable packaging, composites and handicrafts.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "pathway-specific literature"
+                }
+            ],
+            "tags": ["pathway", "peer_reviewed"]
+        },
+        {
+            "name": "Ideal context for a pathway",
+            "description": "One key ideal context in which a banana biomass pathway is most viable.",
+            "example": "Fibre and material pathway: regions with industrial or SME manufacturing linkages and strong market pull for sustainable fibre, paper, packaging or composite products.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "implementation, case-study, and techno-economic literature"
+                }
+            ],
+            "tags": ["pathway", "peer_reviewed"]
+        },
+        {
+            "name": "Key bottleneck for a pathway",
+            "description": "One key bottleneck that limits a banana biomass pathway.",
+            "example": "Fibre and material pathway: raw pseudostem contains around 90% water, making long-distance transport expensive. Fibre quality also varies across sheaths, requiring local decortication, drying or dewatering to improve viability and product consistency.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "technical and logistics literature"
+                }
+            ],
+            "tags": ["pathway", "peer_reviewed"]
+        },
+        {
+            "name": "Emerging high-potential applications",
+            "description": "Novel or emerging high-potential applications beyond the mainstream banana biomass pathway portfolio. Limit the spotlight to one or two applications.",
+            "example": "Recent research may demonstrate advanced microbial conversion, novel bio-based materials, high-value bioactive extraction, engineered microbial systems or another unconventional route that substantially expands the potential value of the biomass.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "recent primary papers"
+                },
+                {
+                    "source": "ResearchProgramme",
+                    "scope": "CORDIS, public R&D programmes, and university or research institutes"
+                }
+            ],
+            "tags": ["innovation", "peer_reviewed", "research_programme"]
+        },
+        {
+            "name": "Innovation evidence maturity",
+            "description": "The evidence maturity and distinctive value of a novel banana biomass innovation, including what remains uncertain.",
+            "example": "The technology may demonstrate a new function or high-value output at laboratory or pilot scale, but commercial performance may remain unproven. The spotlight should state why it is innovative, what evidence exists and what remains uncertain.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "recent primary research"
+                },
+                {
+                    "source": "ResearchProgramme",
+                    "scope": "pilot and project evidence"
+                }
+            ],
+            "tags": ["innovation", "peer_reviewed", "research_programme"]
+        },
+        {
+            "name": "Biomass fit requirements",
+            "description": "Biomass-fit requirements for valorizing the prioritized banana fraction, including sustainable removal.",
+            "example": "For pseudostem valorization, countries need sufficient, spatially concentrated biomass of appropriate composition and quality, and must determine the fraction that can be sustainably removed without compromising mulch, nutrient cycling, moisture retention and soil functions.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "agronomy and process literature"
+                },
+                {
+                    "source": "FAO",
+                    "scope": "sustainable biomass removal guidance"
+                }
+            ],
+            "tags": ["readiness", "peer_reviewed", "fao"]
+        },
+        {
+            "name": "Logistics readiness requirements",
+            "description": "Logistics readiness requirements for collecting and preparing banana biomass.",
+            "example": "Wet, bulky and perishable pseudostem generally requires short transport distances, organized collection and aggregation, and potentially chopping, decortication, drying or mechanical dewatering near production areas.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "logistics, techno-economic, and case studies"
+                }
+            ],
+            "tags": ["readiness", "peer_reviewed"]
+        },
+        {
+            "name": "Technology readiness requirements",
+            "description": "Technology readiness requirements for the selected banana biomass pathway, including skills, maintenance, and utilities.",
+            "example": "Required technology depends on the selected pathway and can range from shredding, decortication and drying to pulping, controlled fermentation, anaerobic digestion or downstream purification. Readiness also requires suitable skills, maintenance services and utilities.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "engineering literature"
+                },
+                {
+                    "source": "ResearchProgramme",
+                    "scope": "demonstration evidence"
+                }
+            ],
+            "tags": ["readiness", "peer_reviewed", "research_programme"]
+        },
+        {
+            "name": "Market readiness requirements",
+            "description": "Market readiness requirements for banana biomass products, including demand, quality, standards, and offtake.",
+            "example": "Higher-value pathways require credible demand, consistent product quality and volume, relevant standards and reliable offtake. Local routes such as compost or biogas may depend instead on farmers, processors, municipalities or local energy users.",
+            "data_sources": [
+                {
+                    "source": "PeerReviewed",
+                    "scope": "market and techno-economic studies"
+                },
+                {
+                    "source": "Standard",
+                    "scope": "product and material standards"
+                },
+                {
+                    "source": "MarketEvidence",
+                    "scope": "trade and market evidence"
+                }
+            ],
+            "tags": ["readiness", "peer_reviewed", "standard", "market_evidence"]
+        },
+        {
+            "name": "Inclusive value capture requirements",
+            "description": "Requirements for producers, smallholders, women, youth, and other groups to capture value from banana biomass valorization.",
+            "example": "Producer participation may require biomass payments, shared equipment, services, employment, ownership or revenue-sharing arrangements. Access of smallholders, women, youth and other relevant groups to finance, skills, equipment and decision-making should also be considered.",
+            "data_sources": [
+                {
+                    "source": "FAO",
+                    "scope": "inclusive bioeconomy and value-chain guidance"
+                },
+                {
+                    "source": "InternationalOrganization",
+                    "scope": "IFAD"
+                },
+                {
+                    "source": "PeerReviewed",
+                    "scope": "business-model and social literature"
+                }
+            ],
+            "tags": [
+                "readiness",
+                "fao",
+                "international_organization",
+                "peer_reviewed"
+            ]
+        },
+        {
+            "name": "Safeguards and coordination requirements",
+            "description": "Safeguards and coordination requirements so off-field banana biomass use does not undermine food security or environmental functions.",
+            "example": "Off-field valorization must be balanced against food-security and environmental functions. Depending on the pathway, safeguards may address soil nutrient removal, water, chemicals, emissions or wastewater, while implementation requires coordination among producers, processors, extension, researchers, regulators and buyers.",
+            "data_sources": [
+                {
+                    "source": "FAO",
+                    "scope": "sustainability framework"
+                },
+                {
+                    "source": "PeerReviewed",
+                    "scope": "environmental and social literature"
+                }
+            ],
+            "tags": ["readiness", "fao", "peer_reviewed"]
+        },
+        {
+            "name": "Policy and regulatory requirements",
+            "description": "Policy and regulatory requirements that apply to the selected banana biomass pathway.",
+            "example": "Relevant rules may include food and feed safety, biomass or waste classification, compost and digestate regulation, environmental permits, energy rules, industrial material standards and certification requirements, depending on the pathway.",
+            "data_sources": [
+                {
+                    "source": "GovernmentReport",
+                    "scope": "national regulators and government rules"
+                },
+                {
+                    "source": "FAO",
+                    "scope": "FAOLEX"
+                },
+                {
+                    "source": "Standard",
+                    "scope": "Codex and standards bodies"
+                }
+            ],
+            "tags": ["readiness", "government_report", "fao", "standard"]
+        },
+        {
+            "name": "Contexts where the opportunity is most relevant",
+            "description": "Contexts where the overall sustainable banana value-chain opportunity is most relevant, synthesized from retrieved evidence.",
+            "example": "Banana sustainable value-chain development is particularly relevant where production is concentrated, residues are underused or create disposal problems, and policy priorities include circular agro-industry, waste reduction, sustainable agriculture, rural enterprise or job creation.",
+            "tags": ["strategy", "synthesis"]
+        },
+        {
+            "name": "How readiness influences pathway choice",
+            "description": "How readiness influences which banana biomass pathway is a realistic choice, synthesized from pathway and readiness evidence.",
+            "example": "Where readiness is strong, fibre, material and other higher-value pathways may be feasible. Advanced fermentation requires stronger technical, regulatory and market capabilities. Where readiness is weaker, localized compost, soil-input or bioenergy pathways may provide more realistic entry points.",
+            "tags": ["strategy", "synthesis"]
+        },
+        {
+            "name": "FAO implementation precedent",
+            "description": "An existing FAO project, pilot, or implementation precedent relevant to the banana biomass pathway.",
+            "example": "FAO's \"Bananas in Pakistan's Bioeconomy: Transforming Waste into Textile\" provides a practical precedent for banana-fibre valorization and ecosystem-grounded pilot implementation.",
+            "data_sources": [
+                {
+                    "source": "FAO",
+                    "scope": "FAO project databases and FAO publications"
+                }
+            ],
+            "tags": ["fao_implementation", "fao"]
+        },
+        {
+            "name": "Other implementation precedents",
+            "description": "Other authoritative implementation precedents that can inform banana biomass pathway development.",
+            "example": "Comparable pilots from UN agencies, governments or recognized research programmes may demonstrate relevant aggregation, processing, business-model or capacity-building approaches.",
+            "data_sources": [
+                {
+                    "source": "FAO",
+                    "scope": "FAO implementation experience"
+                },
+                {
+                    "source": "InternationalOrganization",
+                    "scope": "UNIDO, CGIAR, and development banks"
+                },
+                {
+                    "source": "GovernmentReport",
+                    "scope": "government pilots"
+                },
+                {
+                    "source": "ResearchProgramme",
+                    "scope": "CORDIS and recognized research programmes"
+                }
+            ],
+            "tags": [
+                "fao_implementation",
+                "fao",
+                "international_organization",
+                "government_report",
+                "research_programme"
+            ]
+        }
+    ]
+}

@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlparse
 
 import markdown
 import pandas as pd
+from pydantic import BaseModel, Field, field_validator
 from pypdf import PdfWriter
 from pypdf.generic import ByteStringObject, DictionaryObject, NameObject
 from xhtml2pdf import pisa
@@ -34,7 +35,7 @@ from fao_impact_monitor.data_source.emdat import (
     EmDatDataResult,
     national_totals_by_year,
 )
-from fao_impact_monitor.data_source.faostat import FAOSTATDataResult
+from fao_impact_monitor.data_source.faostat import FAOSTATDataResult, RankedCountry
 from fao_impact_monitor.data_source.world_bank import (
     WorldBankDataResult,
     world_bank_indicator_url,
@@ -46,10 +47,17 @@ from fao_impact_monitor.utils.document_uri import (
 )
 
 MetricPath = Literal[
-    "worldbank", "faostat", "emdat", "desinventar", "structured", "researcher"
+    "worldbank",
+    "faostat",
+    "emdat",
+    "desinventar",
+    "structured",
+    "documentary",
+    "researcher",
 ]
 
 _STRUCTURED_DATA_SOURCES = {"FAOSTAT", "WorldBank", "EMDAT", "DesInventar"}
+DOCUMENTARY_DATA_SOURCES = frozenset({"FAO", "PeerReviewed", "GovernmentReport"})
 
 _METRIC_REPORT_FILENAME = re.compile(r"^\d{4}\.md$")
 _SECTION_HEADING = re.compile(r"^##\s+(\d+)\.\s+(.*\S)\s*$")
@@ -164,6 +172,187 @@ def use_case_display_name(use_case: Path | str = _DEFAULT_USE_CASE) -> str:
         if isinstance(raw_name, str) and raw_name.strip():
             return raw_name.strip()
     return use_case_path.stem
+
+
+def use_case_topic(use_case: Path | str = _DEFAULT_USE_CASE) -> str | None:
+    """Return the use-case ``topic`` field when present."""
+    return _use_case_text_field(use_case, "topic")
+
+
+class RepresentativeCountrySpec(BaseModel):
+    """FAOSTAT metric that picks the countries a global text report covers."""
+
+    metric: str
+    n: int = Field(default=20, ge=1)
+
+    @field_validator("metric")
+    @classmethod
+    def metric_name(cls, value: str) -> str:
+        text = value.strip()
+        if not text:
+            raise ValueError("representative_countries.metric is required")
+        return text
+
+
+def load_representative_country_spec(
+    use_case: Path | str,
+) -> RepresentativeCountrySpec | None:
+    """Return the use-case country ranking, or None when it is not set."""
+    use_case_path = resolve_use_case_path(use_case)
+    try:
+        payload = json.loads(use_case_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeError):
+        return None
+    if not isinstance(payload, dict) or "representative_countries" not in payload:
+        return None
+    return RepresentativeCountrySpec.model_validate(payload["representative_countries"])
+
+
+def representative_metric(
+    metrics: Sequence[Metric],
+    spec: RepresentativeCountrySpec,
+) -> Metric:
+    """The FAOSTAT metric named by ``spec``.
+
+    Raises ValueError when the name is missing or is not a single FAOSTAT series.
+    """
+    matches = [metric for metric in metrics if metric.name == spec.metric]
+    if len(matches) != 1:
+        raise ValueError(
+            f"representative_countries.metric {spec.metric!r} must match one metric"
+        )
+    faostat_sources = [
+        source for source in matches[0].data_sources if source.source == "FAOSTAT"
+    ]
+    if len(faostat_sources) != 1:
+        raise ValueError(
+            f"{spec.metric!r} must have one FAOSTAT data source to rank countries"
+        )
+    return matches[0]
+
+
+REPRESENTATIVE_COUNTRIES_FILENAME = "representative-countries.md"
+
+
+def format_representative_countries_section(
+    *,
+    metric_name: str,
+    countries: Sequence[RankedCountry],
+) -> str:
+    """Explain which countries a global text report covers, and why."""
+    if not countries:
+        raise ValueError("representative countries section needs at least one country")
+    year = countries[0].year
+    unit = _ranked_unit_label(countries[0].unit)
+    lines = [
+        "## Representative countries",
+        "",
+        (
+            f"Text metrics in this report use evidence from {len(countries)} "
+            "countries. They were selected because they recorded the highest "
+            f"{metric_name} in {year}, the latest year in that FAOSTAT series. "
+            f"Values below are that series, in {unit}, ranked from largest "
+            "to smallest."
+        ),
+        "",
+        "| Rank | Country | Code | Value |",
+        "| --- | --- | --- | ---: |",
+    ]
+    for index, country in enumerate(countries, start=1):
+        lines.append(
+            f"| {index} | {country.name} | {country.iso3} | "
+            f"{_format_ranked_value(country.value)} |"
+        )
+    lines.extend(
+        [
+            "",
+            (
+                "FAOSTAT charts elsewhere in this report remain averages across "
+                "every country that reported the series. Documentary evidence "
+                "was retrieved separately for each country in this table."
+            ),
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _ranked_unit_label(unit: str) -> str:
+    if unit == "t":
+        return "tonnes"
+    return unit or "the reported unit"
+
+
+def _format_ranked_value(value: float) -> str:
+    if abs(value) >= 100:
+        return f"{value:,.0f}"
+    return f"{value:,.2f}"
+
+
+def representative_country_guidance(
+    *,
+    metric_name: str,
+    year: int,
+    countries: Sequence[tuple[str, str]],
+) -> str:
+    """Prompt sentence that keeps a global answer on the ranked country set."""
+    names = ", ".join(f"{name} ({iso3})" for iso3, name in countries)
+    return (
+        f"Representative countries are the {len(countries)} largest by "
+        f"{metric_name} in {year}: {names}. Summarize these countries together. "
+        "Name the country for every national figure. Say which of these "
+        "countries have no evidence. Do not invent an average and do not write "
+        "the answer as one country."
+    )
+
+
+def use_case_research_guidance(
+    use_case: Path | str = _DEFAULT_USE_CASE,
+    *,
+    global_scope: bool = False,
+    representative_note: str | None = None,
+) -> str:
+    """Evidence rule passed to research prompts for this use-case."""
+    topic = use_case_topic(use_case) or ""
+    data_filter = use_case_data_filter(use_case) or ""
+    parts: list[str] = []
+    if topic:
+        parts.append(f"Topic: {topic}.")
+    if data_filter:
+        parts.append(f"Use evidence that matches this filter: {data_filter}.")
+    if global_scope and representative_note:
+        parts.append(representative_note)
+        parts.append(
+            "Do not limit the search to El Niño events unless the metric "
+            "is about El Niño."
+        )
+    elif global_scope:
+        parts.append(
+            "Answer for all countries together. Prefer cross-country averages "
+            "and say how many countries a figure covers. Do not write the "
+            "answer as if it were for one country. Do not limit the search to "
+            "El Niño events unless the metric is about El Niño."
+        )
+    else:
+        parts.append(
+            "Answer for the named country. Do not limit the search to El Niño "
+            "events unless the metric is about El Niño."
+        )
+    return " ".join(parts)
+
+
+def _use_case_text_field(use_case: Path | str, key: str) -> str | None:
+    use_case_path = resolve_use_case_path(use_case)
+    try:
+        payload = json.loads(use_case_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    raw = payload.get(key)
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    return None
 
 
 def use_case_data_filter(use_case: Path | str = _DEFAULT_USE_CASE) -> str | None:
@@ -352,10 +541,12 @@ def _section_body_after(text: str, heading: str) -> str:
 
 
 def _humanize_structured_metric_markdown(text: str, *, section_number: int) -> str:
-    """Rewrite World Bank / FAOSTAT Metric info into a short human layout.
+    """Rewrite Metric info into a short human layout.
 
-    Researcher ``NNNN-H.md`` files and researcher machine reports (which
-    include ``## Queries``) are left unchanged.
+    Keeps Description, Example, an Answer when the metric has one, Plots,
+    and References. Drops the evidence extracts. Researcher ``NNNN-H.md``
+    files and researcher machine reports (which include ``## Queries``) are
+    left unchanged.
     """
     stripped = text.strip()
     if not stripped.startswith(_METRIC_INFO_HEADING):
@@ -376,15 +567,20 @@ def _humanize_structured_metric_markdown(text: str, *, section_number: int) -> s
     images = _MARKDOWN_IMAGE.findall(stripped)
     plots = "\n\n".join(images) if images else "None."
     references = _section_body_after(stripped, _REFERENCES_HEADING) or "None."
+    answer = _section_body_after(stripped, "## Answer")
     name = fields.get("Name") or f"Metric {section_number}"
-    return "\n".join(
+    parts = [
+        f"# {section_number}. {name}",
+        "",
+        f"Description: {fields.get('Description', '')}",
+        "",
+        f"Example: {fields.get('Example', '')}",
+        "",
+    ]
+    if answer:
+        parts.extend(["## Answer", "", answer, ""])
+    parts.extend(
         [
-            f"# {section_number}. {name}",
-            "",
-            f"Description: {fields.get('Description', '')}",
-            "",
-            f"Example: {fields.get('Example', '')}",
-            "",
             "## Plots",
             "",
             plots,
@@ -395,6 +591,7 @@ def _humanize_structured_metric_markdown(text: str, *, section_number: int) -> s
             "",
         ]
     )
+    return "\n".join(parts)
 
 
 def combine_metric_reports(
@@ -402,13 +599,14 @@ def combine_metric_reports(
     *,
     title: str = "Research report",
     human: bool = False,
+    preface: str = "",
 ) -> str:
     """Combine per-metric markdown files into one document.
 
     - Adds the combined-document title only here, never to metric files.
     - Orders new sections by ``Seq Number`` (legacy fallback: ``## N.``).
-    - With ``human=True``, World Bank / FAOSTAT Metric info becomes
-      ``# N. Title`` plus Description, Example, Plots, and References.
+    - With ``human=True``, Metric info becomes ``# N. Title`` plus
+      Description, Example, Answer when present, Plots, and References.
     - Keeps every metric file otherwise intact.
     """
     if not files:
@@ -432,7 +630,12 @@ def combine_metric_reports(
 
     parsed.sort(key=lambda item: item[0])
     header = f"# {title.strip() or 'Research report'}"
-    return header + "\n\n" + "\n\n".join(body for _, body in parsed).rstrip() + "\n"
+    parts = [header]
+    preface_text = preface.strip()
+    if preface_text:
+        parts.append(preface_text)
+    parts.append("\n\n".join(body for _, body in parsed).rstrip())
+    return "\n\n".join(parts) + "\n"
 
 
 def _make_html_hrefs_clickable(html: str, base_dir: Path | None) -> str:
@@ -818,7 +1021,14 @@ def build_research_pdf(
 ) -> Path:
     """Combine metric markdown under ``input_dir`` and write a PDF."""
     files = list_metric_report_files(input_dir, human=human)
-    combined = combine_metric_reports(files, title=output_path.stem, human=human)
+    preface_path = input_dir / REPRESENTATIVE_COUNTRIES_FILENAME
+    preface = preface_path.read_text(encoding="utf-8") if preface_path.is_file() else ""
+    combined = combine_metric_reports(
+        files,
+        title=output_path.stem,
+        human=human,
+        preface=preface,
+    )
     return markdown_to_pdf(combined, output_path, base_dir=input_dir)
 
 
@@ -849,6 +1059,8 @@ def metric_path(metric: Metric) -> MetricPath:
         return "desinventar"
     if is_structured_data_only(metric):
         return "structured"
+    if any(source.source in DOCUMENTARY_DATA_SOURCES for source in metric.data_sources):
+        return "documentary"
     return "researcher"
 
 
@@ -1049,6 +1261,52 @@ def filter_missing_metric_indices(
     ]
 
 
+def _documentary_excerpt(metadata: dict[str, Any]) -> str:
+    content = metadata.get("content")
+    if isinstance(content, str) and content.strip():
+        return content.strip()
+    chunk_text = metadata.get("chunk_text")
+    if isinstance(chunk_text, str) and chunk_text.strip():
+        return chunk_text.strip()
+    return ""
+
+
+def format_documentary_result(
+    results: Sequence[Any],
+    *,
+    skipped_sources: Sequence[str] = (),
+) -> tuple[str, list[str]]:
+    """Return citation and excerpt markdown for documentary evidence."""
+    sections: list[str] = []
+    references: list[str] = []
+    for index, result in enumerate(results, start=1):
+        source = str(getattr(result, "source", "") or "Source")
+        title = getattr(result, "title", None) or source
+        url = getattr(result, "url", None) or ""
+        citation = str(getattr(result, "citation", "") or title)
+        metadata = getattr(result, "metadata", None)
+        excerpt = _documentary_excerpt(metadata if isinstance(metadata, dict) else {})
+        lines = [f"**{source}:** {citation}"]
+        if isinstance(url, str) and url:
+            lines.append(url)
+        if excerpt:
+            lines.append(excerpt)
+        sections.append(f"### Evidence {index}\n\n" + "\n\n".join(lines))
+        if isinstance(url, str) and url:
+            references.append(f"[{title}]({url})")
+        elif citation:
+            references.append(citation)
+
+    if sections:
+        body = "## Direct evidence\n\n" + "\n\n".join(sections)
+    else:
+        body = "## Direct evidence\n\nNone."
+    if skipped_sources:
+        names = ", ".join(dict.fromkeys(skipped_sources))
+        body += f"\n\n## Sources not fetched\n\n{names}."
+    return body, references
+
+
 def format_structured_result(
     results: list[Any],
     *,
@@ -1198,6 +1456,8 @@ def _format_faostat_evidence(
         qualifiers = result.data["qualifier"].dropna().astype(str).unique()
         if len(qualifiers) == 1:
             title = f"{title} — {qualifiers[0]}"
+    if result.metadata.get("aggregation") == "mean":
+        title = f"{title} (average across countries)"
     plot_path = plot_time_series(
         result.data,
         title=title,
@@ -1209,6 +1469,12 @@ def _format_faostat_evidence(
         f"Source: {title}",
         f"Indicator: {indicator}",
     ]
+    if result.metadata.get("aggregation") == "mean":
+        count = result.metadata.get("country_count")
+        if isinstance(count, int):
+            section_parts.append(
+                f"Aggregation: unweighted mean across {count} reporting countries"
+            )
     url = result.url or ""
     if url:
         section_parts.append(f"Source url: {url}")

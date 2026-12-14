@@ -1,0 +1,742 @@
+{
+  "ABW": [
+    "gov.aw"
+  ],
+  "AFG": [
+    "gov.af"
+  ],
+  "AGO": [
+    "gov.ao"
+  ],
+  "AIA": [
+    "gov.ai"
+  ],
+  "ALA": [
+    "gov.ax"
+  ],
+  "ALB": [
+    "gov.al"
+  ],
+  "AND": [
+    "govern.ad",
+    "gov.ad"
+  ],
+  "ARE": [
+    "gov.ae",
+    "u.ae"
+  ],
+  "ARG": [
+    "gob.ar",
+    "gov.ar"
+  ],
+  "ARM": [
+    "gov.am"
+  ],
+  "ASM": [
+    "americansamoa.gov",
+    "gov.as"
+  ],
+  "ATA": [],
+  "ATF": [],
+  "ATG": [
+    "gov.ag"
+  ],
+  "AUS": [
+    "gov.au"
+  ],
+  "AUT": [
+    "gv.at"
+  ],
+  "AZE": [
+    "gov.az"
+  ],
+  "BDI": [
+    "gov.bi"
+  ],
+  "BEL": [
+    "fgov.be",
+    "belgium.be",
+    "gov.be"
+  ],
+  "BEN": [
+    "gouv.bj"
+  ],
+  "BES": [
+    "overheid.nl",
+    "rijksoverheid.nl"
+  ],
+  "BFA": [
+    "gov.bf"
+  ],
+  "BGD": [
+    "gov.bd"
+  ],
+  "BGR": [
+    "gov.bg"
+  ],
+  "BHR": [
+    "gov.bh"
+  ],
+  "BHS": [
+    "gov.bs"
+  ],
+  "BIH": [
+    "gov.ba"
+  ],
+  "BLM": [
+    "gouv.fr"
+  ],
+  "BLR": [
+    "gov.by"
+  ],
+  "BLZ": [
+    "gov.bz"
+  ],
+  "BMU": [
+    "gov.bm"
+  ],
+  "BOL": [
+    "gob.bo"
+  ],
+  "BRA": [
+    "gov.br"
+  ],
+  "BRB": [
+    "gov.bb"
+  ],
+  "BRN": [
+    "gov.bn"
+  ],
+  "BTN": [
+    "gov.bt"
+  ],
+  "BVT": [],
+  "BWA": [
+    "gov.bw"
+  ],
+  "CAF": [
+    "gouv.cf"
+  ],
+  "CAN": [
+    "gc.ca",
+    "canada.ca"
+  ],
+  "CCK": [],
+  "CHE": [
+    "admin.ch"
+  ],
+  "CHL": [
+    "gob.cl",
+    "gov.cl"
+  ],
+  "CHN": [
+    "gov.cn"
+  ],
+  "CIV": [
+    "gouv.ci",
+    "go.ci"
+  ],
+  "CMR": [
+    "gov.cm"
+  ],
+  "COD": [
+    "gouv.cd",
+    "gov.cd"
+  ],
+  "COG": [
+    "gouv.cg"
+  ],
+  "COK": [],
+  "COL": [
+    "gov.co"
+  ],
+  "COM": [
+    "gouv.km",
+    "gov.km"
+  ],
+  "CPV": [
+    "gov.cv"
+  ],
+  "CRI": [
+    "go.cr"
+  ],
+  "CUB": [
+    "gob.cu"
+  ],
+  "CUW": [],
+  "CXR": [
+    "gov.cx"
+  ],
+  "CYM": [
+    "gov.ky"
+  ],
+  "CYP": [
+    "gov.cy"
+  ],
+  "CZE": [
+    "gov.cz"
+  ],
+  "DEU": [
+    "bund.de",
+    "gov.de"
+  ],
+  "DJI": [
+    "gouv.dj",
+    "gov.dj"
+  ],
+  "DMA": [
+    "gov.dm"
+  ],
+  "DNK": [],
+  "DOM": [
+    "gob.do",
+    "gov.do"
+  ],
+  "DZA": [
+    "gov.dz"
+  ],
+  "ECU": [
+    "gob.ec",
+    "gov.ec"
+  ],
+  "EGY": [
+    "gov.eg"
+  ],
+  "ERI": [],
+  "ESH": [],
+  "ESP": [
+    "gob.es"
+  ],
+  "EST": [
+    "gov.ee"
+  ],
+  "ETH": [
+    "gov.et"
+  ],
+  "FIN": [
+    "valtioneuvosto.fi"
+  ],
+  "FJI": [
+    "gov.fj"
+  ],
+  "FLK": [
+    "gov.fk"
+  ],
+  "FRA": [
+    "gouv.fr"
+  ],
+  "FRO": [],
+  "FSM": [
+    "gov.fm"
+  ],
+  "GAB": [
+    "gouv.ga"
+  ],
+  "GBR": [
+    "gov.uk",
+    "gov.scot",
+    "gov.wales",
+    "gov.cymru"
+  ],
+  "GEO": [
+    "gov.ge"
+  ],
+  "GGY": [
+    "gov.gg"
+  ],
+  "GHA": [
+    "gov.gh"
+  ],
+  "GIB": [
+    "gov.gi"
+  ],
+  "GIN": [
+    "gov.gn"
+  ],
+  "GLP": [
+    "gouv.fr"
+  ],
+  "GMB": [
+    "gov.gm"
+  ],
+  "GNB": [],
+  "GNQ": [],
+  "GRC": [
+    "gov.gr"
+  ],
+  "GRD": [
+    "gov.gd"
+  ],
+  "GRL": [
+    "naalakkersuisut.gl"
+  ],
+  "GTM": [
+    "gob.gt"
+  ],
+  "GUF": [
+    "gouv.fr"
+  ],
+  "GUM": [
+    "guam.gov",
+    "gov.gu"
+  ],
+  "GUY": [
+    "gov.gy"
+  ],
+  "HKG": [
+    "gov.hk"
+  ],
+  "HMD": [],
+  "HND": [
+    "gob.hn"
+  ],
+  "HRV": [
+    "gov.hr"
+  ],
+  "HTI": [
+    "gouv.ht"
+  ],
+  "HUN": [
+    "gov.hu"
+  ],
+  "IDN": [
+    "go.id"
+  ],
+  "IMN": [
+    "gov.im"
+  ],
+  "IND": [
+    "gov.in",
+    "nic.in"
+  ],
+  "IOT": [
+    "gov.io"
+  ],
+  "IRL": [
+    "gov.ie"
+  ],
+  "IRN": [
+    "gov.ir"
+  ],
+  "IRQ": [
+    "gov.iq"
+  ],
+  "ISL": [
+    "government.is"
+  ],
+  "ISR": [
+    "gov.il"
+  ],
+  "ITA": [
+    "gov.it"
+  ],
+  "JAM": [
+    "gov.jm"
+  ],
+  "JEY": [
+    "gov.je"
+  ],
+  "JOR": [
+    "gov.jo"
+  ],
+  "JPN": [
+    "go.jp",
+    "lg.jp"
+  ],
+  "KAZ": [
+    "gov.kz"
+  ],
+  "KEN": [
+    "go.ke"
+  ],
+  "KGZ": [
+    "gov.kg"
+  ],
+  "KHM": [
+    "gov.kh"
+  ],
+  "KIR": [
+    "gov.ki"
+  ],
+  "KNA": [
+    "gov.kn"
+  ],
+  "KOR": [
+    "go.kr"
+  ],
+  "KWT": [
+    "gov.kw"
+  ],
+  "LAO": [
+    "gov.la"
+  ],
+  "LBN": [
+    "gov.lb"
+  ],
+  "LBR": [
+    "gov.lr"
+  ],
+  "LBY": [
+    "gov.ly"
+  ],
+  "LCA": [
+    "gov.lc"
+  ],
+  "LIE": [
+    "llv.li"
+  ],
+  "LKA": [
+    "gov.lk"
+  ],
+  "LSO": [
+    "gov.ls"
+  ],
+  "LTU": [
+    "gov.lt"
+  ],
+  "LUX": [
+    "gouvernement.lu",
+    "public.lu"
+  ],
+  "LVA": [
+    "gov.lv"
+  ],
+  "MAC": [
+    "gov.mo"
+  ],
+  "MAF": [
+    "gouv.fr"
+  ],
+  "MAR": [
+    "gov.ma"
+  ],
+  "MCO": [
+    "gouv.mc"
+  ],
+  "MDA": [
+    "gov.md"
+  ],
+  "MDG": [
+    "gov.mg"
+  ],
+  "MDV": [
+    "gov.mv"
+  ],
+  "MEX": [
+    "gob.mx"
+  ],
+  "MHL": [
+    "gov.mh"
+  ],
+  "MKD": [
+    "gov.mk"
+  ],
+  "MLI": [
+    "gouv.ml",
+    "gov.ml"
+  ],
+  "MLT": [
+    "gov.mt"
+  ],
+  "MMR": [
+    "gov.mm"
+  ],
+  "MNE": [
+    "gov.me"
+  ],
+  "MNG": [
+    "gov.mn"
+  ],
+  "MNP": [],
+  "MOZ": [
+    "gov.mz"
+  ],
+  "MRT": [
+    "gov.mr"
+  ],
+  "MSR": [
+    "gov.ms"
+  ],
+  "MTQ": [
+    "gouv.fr"
+  ],
+  "MUS": [
+    "gov.mu",
+    "govmu.org"
+  ],
+  "MWI": [
+    "gov.mw"
+  ],
+  "MYS": [
+    "gov.my"
+  ],
+  "MYT": [
+    "gouv.fr"
+  ],
+  "NAM": [
+    "gov.na"
+  ],
+  "NCL": [
+    "gouv.nc"
+  ],
+  "NER": [],
+  "NFK": [],
+  "NGA": [
+    "gov.ng"
+  ],
+  "NIC": [
+    "gob.ni"
+  ],
+  "NIU": [],
+  "NLD": [
+    "overheid.nl",
+    "rijksoverheid.nl"
+  ],
+  "NOR": [
+    "regjeringen.no"
+  ],
+  "NPL": [
+    "gov.np"
+  ],
+  "NRU": [
+    "gov.nr"
+  ],
+  "NZL": [
+    "govt.nz"
+  ],
+  "OMN": [
+    "gov.om"
+  ],
+  "PAK": [
+    "gov.pk",
+    "gob.pk",
+    "gog.pk",
+    "gok.pk",
+    "gop.pk",
+    "gos.pk",
+    "gkp.pk"
+  ],
+  "PAN": [
+    "gob.pa"
+  ],
+  "PCN": [
+    "gov.pn",
+    "government.pn"
+  ],
+  "PER": [
+    "gob.pe"
+  ],
+  "PHL": [
+    "gov.ph"
+  ],
+  "PLW": [
+    "gov.pw"
+  ],
+  "PNG": [
+    "gov.pg"
+  ],
+  "POL": [
+    "gov.pl"
+  ],
+  "PRI": [
+    "pr.gov",
+    "gov.pr"
+  ],
+  "PRK": [
+    "gov.kp"
+  ],
+  "PRT": [
+    "gov.pt"
+  ],
+  "PRY": [
+    "gov.py"
+  ],
+  "PSE": [
+    "gov.ps"
+  ],
+  "PYF": [],
+  "QAT": [
+    "gov.qa"
+  ],
+  "REU": [
+    "gouv.fr"
+  ],
+  "ROU": [
+    "gov.ro"
+  ],
+  "RUS": [
+    "gov.ru"
+  ],
+  "RWA": [
+    "gov.rw"
+  ],
+  "SAU": [
+    "gov.sa"
+  ],
+  "SDN": [
+    "gov.sd"
+  ],
+  "SEN": [
+    "gouv.sn"
+  ],
+  "SGP": [
+    "gov.sg"
+  ],
+  "SGS": [],
+  "SHN": [
+    "gov.sh",
+    "gov.ac"
+  ],
+  "SJM": [
+    "regjeringen.no"
+  ],
+  "SLB": [
+    "gov.sb"
+  ],
+  "SLE": [
+    "gov.sl"
+  ],
+  "SLV": [
+    "gob.sv"
+  ],
+  "SMR": [],
+  "SOM": [
+    "gov.so"
+  ],
+  "SPM": [
+    "gouv.fr"
+  ],
+  "SRB": [
+    "gov.rs"
+  ],
+  "SSD": [
+    "gov.ss"
+  ],
+  "STP": [
+    "gov.st"
+  ],
+  "SUR": [
+    "gov.sr"
+  ],
+  "SVK": [
+    "gov.sk"
+  ],
+  "SVN": [
+    "gov.si"
+  ],
+  "SWE": [
+    "government.se",
+    "regeringen.se"
+  ],
+  "SWZ": [
+    "gov.sz"
+  ],
+  "SXM": [
+    "gov.sx"
+  ],
+  "SYC": [
+    "gov.sc"
+  ],
+  "SYR": [
+    "gov.sy"
+  ],
+  "TCA": [
+    "gov.tc"
+  ],
+  "TCD": [
+    "gouv.td"
+  ],
+  "TGO": [
+    "gouv.tg"
+  ],
+  "THA": [
+    "go.th"
+  ],
+  "TJK": [
+    "gov.tj",
+    "go.tj"
+  ],
+  "TKL": [],
+  "TKM": [
+    "gov.tm"
+  ],
+  "TLS": [
+    "gov.tl"
+  ],
+  "TON": [
+    "gov.to"
+  ],
+  "TTO": [
+    "gov.tt"
+  ],
+  "TUN": [
+    "gov.tn"
+  ],
+  "TUR": [
+    "gov.tr"
+  ],
+  "TUV": [],
+  "TWN": [
+    "gov.tw"
+  ],
+  "TZA": [
+    "go.tz"
+  ],
+  "UGA": [
+    "go.ug",
+    "gov.ug"
+  ],
+  "UKR": [
+    "gov.ua"
+  ],
+  "UMI": [],
+  "URY": [
+    "gub.uy"
+  ],
+  "USA": [
+    "gov",
+    "mil"
+  ],
+  "UZB": [
+    "gov.uz"
+  ],
+  "VAT": [
+    "vatican.va"
+  ],
+  "VCT": [
+    "gov.vc"
+  ],
+  "VEN": [
+    "gob.ve",
+    "gov.ve"
+  ],
+  "VGB": [
+    "gov.vg"
+  ],
+  "VIR": [
+    "vi.gov"
+  ],
+  "VNM": [
+    "gov.vn",
+    "chinhphu.vn"
+  ],
+  "VUT": [
+    "gov.vu"
+  ],
+  "WLF": [],
+  "WSM": [
+    "gov.ws"
+  ],
+  "YEM": [
+    "gov.ye"
+  ],
+  "ZAF": [
+    "gov.za"
+  ],
+  "ZMB": [
+    "gov.zm"
+  ],
+  "ZWE": [
+    "gov.zw"
+  ]
+}

@@ -4,6 +4,20 @@ from __future__ import annotations
 
 import pycountry
 
+GLOBAL_SCOPE = "GLOBAL"
+
+
+def is_global_scope(code: str) -> bool:
+    """True when a run covers every country instead of one ISO3 code."""
+    return code.strip().upper() == GLOBAL_SCOPE
+
+
+def scope_label(code: str) -> str:
+    """Human label for a country run or the all-countries run."""
+    if is_global_scope(code):
+        return "all countries"
+    return iso3_to_country_name(code)
+
 
 def iso3_to_country_name(iso3: str) -> str:
     """Return the official English country name for an ISO 3166-1 alpha-3 code."""
